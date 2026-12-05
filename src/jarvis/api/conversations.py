@@ -10,7 +10,7 @@ import json
 import re
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -108,7 +108,7 @@ async def create_conversation(
             risk_level="low",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> ConversationResponse:
     """Create a new conversation for the authenticated user."""
     user = await get_current_user(session, authorization)
@@ -135,7 +135,7 @@ async def create_conversation(
 @router.get("", response_model=list[ConversationResponse])
 async def list_conversations(
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[ConversationResponse]:
     """List conversations for the authenticated user."""
     user = await get_current_user(session, authorization)
@@ -175,7 +175,7 @@ async def create_message(
             risk_level="low",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> MessageResponse:
     """Add a message to a conversation."""
     user = await get_current_user(session, authorization)
@@ -229,7 +229,7 @@ async def chat(
             risk_level="low",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> ChatResponse:
     """Send a message and get an AI response.
 
@@ -328,7 +328,7 @@ async def chat_stream(
             risk_level="low",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ):
     """Send a message and get a streaming AI response.
 

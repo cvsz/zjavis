@@ -10,7 +10,7 @@ from __future__ import annotations
 import base64
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -75,7 +75,7 @@ def _decode_image(image_b64: str) -> bytes:
 async def describe_image(
     request: DescribeImageRequest,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> DescribeImageResponse:
     """Describe or analyze an image."""
     if not settings.vision_enabled:
@@ -132,7 +132,7 @@ async def describe_image(
 async def analyze_image(
     request: AnalyzeImageRequest,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> AnalyzeImageResponse:
     """Answer questions about an image."""
     if not settings.vision_enabled:
