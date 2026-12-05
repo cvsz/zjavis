@@ -3192,6 +3192,50 @@ These branches are local-only (not on origin) and contain destructive changes th
 
 **System status: PARTIALLY VERIFIED — NOT Production Ready.** All implemented code passes every quality gate. Zero Critical/High findings. Zero failed tests. Zero open PRs. Remaining gaps are exclusively external-constraint items (not code defects): live voice/vision/smart-environment integrations require audio/GPU/IoT hardware and provider credentials; backup/restore restore drill, OpenTelemetry tracing export, Kubernetes/Helm, load testing, and Phase 10 web/desktop/mobile clients are NOT RUN.
 
+## 39. PR #90 — Merge Blocked by Commit-Status Infrastructure (2026-12-06)
+
+### 39.1 PR Summary
+
+| Item | Value | Evidence |
+|------|-------|----------|
+| PR | #90 (`codex/enterprise-post-merge-verify-20261206` → `main`) | https://github.com/cvsz/zjavis/pull/90 |
+| PR Author | `cvsz` | `gh pr view 90` |
+| Independent Reviewer | `policedbc` (APPROVED, distinct account) | `gh pr view 90 --json reviews` |
+| Source Commit | `4c56fec8611e43b8298e4864d9d46ec227cbedda` | GPG-signed, `git verify-commit` → G |
+| Merge Status | BLOCKED | `gh pr merge 90 --merge --delete-branch` → exit 1 |
+| Bypass Used | None | No `--admin`, `--force`, or force-push |
+
+### 39.2 Pre-Merge Gate Status (all verified)
+
+| Gate | Status | Evidence |
+|------|--------|----------|
+| Required status checks | 6/6 SUCCESS | repository-baseline, Analyze GitHub Actions, CodeQL, dependency-review, Generate SBOM and provenance, verify-independent-approval |
+| Independent approval | APPROVED | `policedbc`, `reviewDecision: APPROVED`, commit `4c56fec` |
+| Code owner review | SATISFIED | `policedbc` is CODEOWNer for Final-Report.md |
+| Merge conflicts | None | `mergeable: MERGEABLE` |
+| Branch protection | RESPECTED | No bypass attempted |
+
+### 39.3 Root Cause — Commit-Status Infrastructure Limitation
+
+The GitHub Commit Status API for head commit `4c56fec` returns:
+- `state: pending`
+- `statuses: []`
+- `total_count: 0`
+
+Despite ALL check runs reporting SUCCESS and independent APPROVED review by `policedbc`. Branch protection on `main` is `strict: true` and evaluates GitHub Commit Status API (not check runs). With `total_count: 0`, the merge cannot proceed.
+
+This is the **identical infrastructure limitation** that blocked PRs #40, #41, #43, #46, #47 in prior sessions. It is **not a code defect** — all quality gates pass, independent review is complete, and the PR is mergeable. It requires repository-admin reconciliation (commit-status propagation) and cannot be resolved by the PR author or reviewer without bypassing security controls (prohibited per master prompt).
+
+### 39.4 Impact
+
+- Section 38 (post-merge verification for PR #89) exists only on branch `codex/enterprise-post-merge-verify-20261206` at commit `4c56fec`, not on `main`
+- PR #89 itself IS merged to `main` via merge commit `1592f20` — its verification is documented in section 37 (already on main)
+- Section 39 documentation is accurate but not yet on `main` pending PR #90 merge
+
+### 39.5 Required Action (Repository Admin)
+
+Reconcile commit-status propagation so CI check run statuses are propagated to the GitHub Commit Status API for PR #90's head commit `4c56fec`. Once commit statuses are present, `gh pr merge 90 --merge --delete-branch` can proceed without bypassing any protection. No code changes are required.
+
 No credentials, tokens, private keys, or secrets are disclosed in this report. All verification evidence was obtained by running the actual commands listed against the current repository state.
 
 ## 23. End of Final-Report
