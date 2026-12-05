@@ -75,9 +75,7 @@ class TestVisionServiceEnabled:
     def test_analyze_image_delegates(self) -> None:
         service = VisionService(provider=LocalVisionProvider(), enabled=True)
         result = asyncio.run(
-            service.analyze_image(
-                image_bytes=b"\x89PNG\r\n\x1a\n", questions=["q"]
-            )
+            service.analyze_image(image_bytes=b"\x89PNG\r\n\x1a\n", questions=["q"])
         )
         assert result["error"] == "local vision not implemented"
 

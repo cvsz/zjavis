@@ -59,7 +59,9 @@ class TestValidateImage:
             validate_image(oversized)
 
     def test_at_limit_is_allowed(self) -> None:
-        at_limit = b"\x89PNG\r\n\x1a\n" + b"\x00" * (MAX_IMAGE_BYTES - len(b"\x89PNG\r\n\x1a\n"))
+        at_limit = b"\x89PNG\r\n\x1a\n" + b"\x00" * (
+            MAX_IMAGE_BYTES - len(b"\x89PNG\r\n\x1a\n")
+        )
         content_type = validate_image(at_limit)
         assert content_type == "image/png"
 
@@ -120,9 +122,7 @@ class TestNVIDIANimVisionProviderNoCredential:
     def test_no_credential_analyze_raises(self) -> None:
         provider = NVIDIANimVisionProvider(credential=None)
         with pytest.raises(Exception, match="not configured"):
-            asyncio.run(
-                provider.analyze_image(image_bytes=PNG_BYTES, questions=["q"])
-            )
+            asyncio.run(provider.analyze_image(image_bytes=PNG_BYTES, questions=["q"]))
 
     def test_defaults(self) -> None:
         provider = NVIDIANimVisionProvider(credential="key")
@@ -135,24 +135,18 @@ class TestVisionServiceDisabled:
     """VisionService raises RuntimeError when disabled (secure-by-default)."""
 
     def test_describe_image_when_disabled(self) -> None:
-        service = VisionService(
-            provider=LocalVisionProvider(), enabled=False
-        )
+        service = VisionService(provider=LocalVisionProvider(), enabled=False)
         with pytest.raises(RuntimeError, match="Vision interface is disabled"):
             asyncio.run(service.describe_image(image_bytes=PNG_BYTES))
 
     def test_analyze_image_when_disabled(self) -> None:
-        service = VisionService(
-            provider=LocalVisionProvider(), enabled=False
-        )
+        service = VisionService(provider=LocalVisionProvider(), enabled=False)
         with pytest.raises(RuntimeError, match="Vision interface is disabled"):
             asyncio.run(service.analyze_image(image_bytes=PNG_BYTES, questions=["q"]))
 
     def test_validation_still_runs_when_disabled(self) -> None:
         """_require_enabled runs before validation; disabled raises first."""
-        service = VisionService(
-            provider=LocalVisionProvider(), enabled=False
-        )
+        service = VisionService(provider=LocalVisionProvider(), enabled=False)
         with pytest.raises(RuntimeError, match="Vision interface is disabled"):
             asyncio.run(service.describe_image(image_bytes=b""))
 
@@ -161,27 +155,19 @@ class TestVisionServiceEnabled:
     """VisionService delegates to provider when enabled."""
 
     def test_describe_image_delegates(self) -> None:
-        service = VisionService(
-            provider=LocalVisionProvider(), enabled=True
-        )
-        result = asyncio.run(
-            service.describe_image(image_bytes=PNG_BYTES, prompt="x")
-        )
+        service = VisionService(provider=LocalVisionProvider(), enabled=True)
+        result = asyncio.run(service.describe_image(image_bytes=PNG_BYTES, prompt="x"))
         assert result["error"] == "local vision not implemented"
 
     def test_analyze_image_delegates(self) -> None:
-        service = VisionService(
-            provider=LocalVisionProvider(), enabled=True
-        )
+        service = VisionService(provider=LocalVisionProvider(), enabled=True)
         result = asyncio.run(
             service.analyze_image(image_bytes=PNG_BYTES, questions=["q"])
         )
         assert result["error"] == "local vision not implemented"
 
     def test_rejects_empty_image(self) -> None:
-        service = VisionService(
-            provider=LocalVisionProvider(), enabled=True
-        )
+        service = VisionService(provider=LocalVisionProvider(), enabled=True)
         with pytest.raises(ValidationError, match="Image data is empty"):
             asyncio.run(service.describe_image(image_bytes=b""))
 

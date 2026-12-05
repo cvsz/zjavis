@@ -2,14 +2,6 @@
 
 <div align="center">
 
-![JARVIS Hero — Smart AI across every device](docs/assets/hero.png)
-
-> **Note:** The hero image above shows JARVIS running across desktop, tablet, and phone. Place the image file at `docs/assets/hero.png`.
-
-</div>
-
-<div align="center">
-
 ![JARVIS Social Preview](docs/assets/social-preview.png)
 
 > **Note:** The social preview image above is a **real 1200×630 OpenGraph PNG** generated locally via Pillow (`scripts/generate_social_preview.py`). No external image-generation credits are required.
