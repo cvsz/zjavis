@@ -39,7 +39,7 @@
 | Authentication & Authorization | ✅ COMPLETE / VERIFIED | PBKDF2-HMAC-SHA256 (210k); HMAC-SHA256 JWT; Bearer header; `require_policy()` on all mutating endpoints; tenant isolation |
 | Policy Engine | ✅ COMPLETE / VERIFIED | ALLOW/DENY/REQUIRE_APPROVAL/REQUIRE_REAUTHENTICATION/OUT_OF_SCOPE; default-deny |
 | Logging | ✅ COMPLETE / VERIFIED | Structured JSON logging with `SecretFilter` redaction |
-| Metrics / Observability | ✅ PARTIAL | Prometheus `/metrics` endpoint; OpenTelemetry tracing module implemented (no-op when opentelemetry not installed) |
+| Metrics / Observability | ✅ PARTIAL | Prometheus `/metrics` endpoint; OpenTelemetry tracing module implemented (no-op when opentelemetry not installed; export config documented in `docs/opentelemetry-tracing.md`) |
 | Data Layer (PostgreSQL + Alembic) | ✅ COMPLETE / VERIFIED | 14 SQLAlchemy models; migrations `0001_initial_schema` + `0002_add_role_permissions` (RBAC junction table); `alembic upgrade head` verified; `alembic/env.py` `connectable.dispose()` sync engine fix applied |
 | Model Gateway (Phase 2) | ✅ IMPLEMENTED / LOCAL ONLY | Local provider; OpenAI/Ollama adapters registered; budget enforcement; usage accounting; cloud fallback disabled by default |
 | Memory & Knowledge (Phase 3) | ✅ IMPLEMENTED / PARTIAL | Memory CRUD, search, dedup, retention, tenant isolation, content hash, provenance; **semantic/vector retrieval (JSON embeddings + cosine similarity) and document ingestion pipeline added**; no pgvector extension |
@@ -53,12 +53,15 @@
 | Tool & Computer Integration (Phase 7) | ✅ IMPLEMENTED | File, Terminal, Git, Docker, MCP, Browser adapters with SSRF/path traversal prevention, command allowlisting, output bounding, and tool registry |
 | Engineering Intelligence (Phase 8) | ✅ IMPLEMENTED | Repository discovery, architecture analysis, engineering capability registry; all read-only and policy-governed |
 | Dashboard / Clients (Phase 10) | ⚠️ PARTIAL | Operator CLI implemented (`src/jarvis/client/cli.py` + `jarvis.client` library); web, desktop, mobile NOT RUN |
-| Backup / Restore | ⚠️ PARTIAL | Documentation implemented (`docs/backup-restore.md`); restore drill NOT RUN |
+| Backup / Restore | ⚠️ PARTIAL | Documentation implemented (`docs/backup-restore.md`); restore drill automated via `scripts/drill_restore.py`, `scripts/backup_db.py`, `scripts/restore_db.py`, `scripts/seed_drill_data.py` (requires live PostgreSQL to execute) |
 | Kubernetes / Helm | ❌ NOT RUN | Deferred per blueprint §16.3 |
 | GPG Commit Signing | ✅ VERIFIED | Functional via loopback pinentry (`.github/scripts/gpg-loopback.sh`, no passphrase required); `git commit -S` + `git verify-commit` → Good signature; `commit.gpgsign=true`, `user.signingkey=46ABBD40...` |
-| Load / Stress Testing | ❌ NOT RUN | No production-scale workload available |
+| Load / Stress Testing | ⚠️ PARTIAL | Load/stress test tool implemented (`scripts/load_test.py` + `tests/load/test_load_stress.py`); requires running API instance to execute |
 | Alerting (Phase 11) | ✅ IMPLEMENTED | Prometheus alerting rules (`deploy/alerting/prometheus_rules.yml`) for auth failures, agent failures, API errors/latency, memory growth |
 | Concurrency / State Safety (Phase 11) | ✅ IMPLEMENTED | Concurrency tests (`tests/unit/test_concurrency.py`) for orchestration locks and memory deduplication |
+| Disaster Recovery | ✅ IMPLEMENTED | Runbooks for 5 scenarios (`docs/disaster-recovery.md`); restore drill automated |
+| Cross-Platform Validation | ✅ IMPLEMENTED | `scripts/cross-platform-validation.py` (7/7 checks pass) |
+| Release Evidence | ✅ IMPLEMENTED | `docs/release-evidence.md` — release summary, quality gates, security controls, rollback plan |
 | E2E Tests | ✅ IMPLEMENTED | `tests/e2e/test_e2e_flow.py` — auth flow, health/metrics, security headers (PASS) |
 | Missing Dependency Tests | ✅ IMPLEMENTED | `tests/unit/test_missing_dependencies.py` — all production/dev deps importable (PASS) |
 | Social Preview Image | ✅ VERIFIED | Real 1200×630 OpenGraph PNG generated locally via Pillow (`scripts/generate_social_preview.py`); no external credits required |
