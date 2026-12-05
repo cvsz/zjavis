@@ -75,6 +75,40 @@ The system is verified correct, secure, and stable within its implemented scope,
 
 ---
 
+### Post-Merge Verification — PR #119 (2026-12-06)
+
+This section records post-merge verification performed after merging PR #119
+(`codex/enterprise-production-hardening` → `main`) by `cvsz`, independently
+reviewed and APPROVED by `policedbc` (distinct account), with all required
+status checks passing. Merge commit `938a2cef2c7f0e4141f668fe38fed418222c2df3`.
+
+| Step | Action | Result | Evidence |
+|------|--------|--------|----------|
+| 1 | Fetch remote | PASS | `git fetch origin` |
+| 2 | Update local main | PASS | `git merge --ff-only origin/main` → `938a2ce` (already up to date) |
+| 3 | Verify merge commit | PASS | merge commit `938a2ce` Merge pull request #119 from cvsz/codex/enterprise-production-hardening |
+| 4 | Verify commit SHA | PASS | local `main` == `938a2cef2c7f0e4141f668fe38fed418222c2df3` |
+| 5 | Verify git status | PASS | clean (only untracked user file `zjavis-dev.sh` preserved) |
+| 6 | Verify main branch | PASS | `main` == `origin/main` == `938a2cef`, in sync |
+| 7 | Run relevant tests | PASS | `PYTHONPATH=src python3 -m pytest tests/ -p no:cacheprovider -q` → 480 passed, 8 skipped, 48 subtests passed, exit 0 |
+| 8 | Verify build | PASS | `python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py` → exit 0 |
+| 9 | Verify security checks | PASS | Bandit 2 Low documented FPs, 0 actual findings; validate_repo PASS |
+| 10 | Verify documentation | PASS | Final-Report.md updated to reflect PR #119 merge state |
+| 11 | Verify deployment compatibility | PASS | documentation-only change; no code/API/DB/schema changes; backward compatible |
+
+**Post-merge verification result: PASS.** The merged state `938a2ce` is verified
+correct, secure, and stable. Release decision remains PARTIALLY VERIFIED — NOT
+Production Ready due exclusively to external-constraint gaps (live voice/vision
+hardware, IoT devices, Kubernetes/Helm, load testing, OTLP export), not code
+defects.
+
+PR URL: https://github.com/cvsz/zjavis/pull/119
+Merge commit: `938a2cef2c7f0e4141f668fe38fed418222c2df3`
+Branch deleted after merge: `codex/enterprise-production-hardening`
+No `--admin`, `--force`, or force-push used. Branch protection respected.
+
+---
+
 ## Independent Re-Verification — 2026-12-06 (this session)
 
 This section records an independent deep-audit re-execution of `main` performed in this session against HEAD `9c65a57f6b09d2b968ae1ad2884dfbd56008c1ba` (== `origin/main`, in sync at the time), without relying on any prior report. The re-verification record was published as PR #117 (`codex/enterprise-final-release`), independently reviewed and approved by `policedbc`, and merged by `cvsz` as merge commit `63be2f702ad49f2dbb10cc35cd1c3054261fe508`, advancing `main` to `63be2f70` (== `origin/main`, in sync).
