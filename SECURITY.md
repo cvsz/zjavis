@@ -144,8 +144,8 @@ Security incidents affecting production systems should preserve evidence and use
 
 ### Security areas not yet implemented (BLOCKED / NOT RUN)
 
-- Voice interface (STT/TTS): requires audio hardware + provider credentials → BLOCKED
-- Vision interface: requires GPU hardware + vision model credentials → BLOCKED
+- Voice interface (STT/TTS): provider implementations, audio validation, policy enforcement, and tests IMPLEMENTED; live integration BLOCKED — requires audio hardware + STT/TTS provider credentials
+- Vision interface: provider implementations, image validation, policy enforcement, and tests IMPLEMENTED; live integration BLOCKED — requires GPU hardware + vision model credentials
 - Smart environment / IoT: requires device hardware + credentials → BLOCKED
 - Backup/restore: not implemented → NOT RUN
 - OpenTelemetry / distributed tracing: metrics endpoint exists, no tracing → NOT RUN
@@ -163,7 +163,7 @@ Security incidents affecting production systems should preserve evidence and use
 | Ruff format | `python3 -m ruff format --check src/ tests/ scripts/` | PASS | 106 files already formatted |
 | MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS | 0 issues in 53 source files |
 | ShellCheck | `shellcheck -s bash scripts/*.sh .github/scripts/*.sh` | PASS | No errors |
-| Pytest (all) | `PYTHONPATH=src python3 -m pytest tests/` | PASS | 372 passed, 0 failed |
+| Pytest (all) | `PYTHONPATH=src python3 -m pytest tests/` | PASS | 480 passed, 0 failed (48 subtests) |
 | Bandit (security) | `bandit -r src/jarvis` | 2 Low (False Positives) | Both documented above; 0 actual findings |
 | validate_repo | `python3 scripts/validate_repo.py` | PASS | Structure, links, syntax, security validation passed |
 | Docker build | `docker build -t jarvis:local .` | PASS | Image `jarvis:local` built successfully |
