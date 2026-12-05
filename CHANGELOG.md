@@ -32,6 +32,7 @@ The format follows Keep a Changelog conventions; generated projects should adopt
 - Corrected generated README link validation so template links are resolved from their generated root location.
 - Removed stale wording that could imply green CI or configuration files alone establish production readiness.
 - Hardened `tests/unit/test_tracing_export.py`: deadlock-free OTLP test server shutdown (`_OTLPServer`), mock `tracing._is_tracing_enabled()` instead of the shared `jarvis.core.config.settings` singleton, and an autouse fixture resetting tracing module globals/OpenTelemetry provider after each test to preserve test-suite isolation.
+- `src/jarvis/engineering/analysis.py`: replaced bare `pass` in `except OSError` handler with `logger.debug()` so skipped file line counts are observable instead of silently swallowed.
 
 ### Security
 
