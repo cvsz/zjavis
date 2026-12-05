@@ -2858,7 +2858,7 @@ Branch protection on `main` is respected. `--admin`, `--force`, and force-push w
 
 ### 34.8 Final Release Decision
 
-**PARTIALLY VERIFIED** — all implemented code verified with zero Critical/High findings and zero failed unit tests, but integration/e2e tests, Docker build, GPG signing, and independent review/merge remain pending for this session. Not claimed as Production Ready until those steps complete.
+**PARTIALLY VERIFIED** — all implemented code verified with zero Critical/High findings and zero failed unit tests. GPG commit signing verified (Good signature). Independent review by policedbc approved. PR #79 merged to main via `gh pr merge --merge --delete-branch`. Post-merge verification passed (see section 36). Not claimed as Production Ready for the full blueprint scope while external-constraint items remain BLOCKED/NOT RUN (voice, vision, smart environment, integration/e2e tests, Docker build).
 
 No credentials, tokens, private keys, or secrets are disclosed in this report. All verification evidence was obtained by running the actual commands listed against the current repository state.
 
@@ -2962,13 +2962,55 @@ any merge per this session's workflow.
 ### 35.8 Final Release Decision
 
 **PARTIALLY VERIFIED** — all implemented code verified with zero Critical/High
-findings and zero failed unit tests, but integration/e2e tests, Docker build,
-GPG signing, independent review, and merge remain pending for this session. Not
-claimed as Production Ready until those steps complete.
+findings and zero failed unit tests. Independent review by policedbc approved.
+PR #79 merged to main via `gh pr merge --merge --delete-branch`. Post-merge
+verification passed (see section 36). Not claimed as Production Ready for the
+full blueprint scope while external-constraint items remain BLOCKED/NOT RUN
+(voice, vision, smart environment, integration/e2e tests, Docker build).
 
 No credentials, tokens, private keys, or secrets are disclosed in this report.
 All verification evidence was obtained by running the actual commands listed
 against the current repository state.
+
+## 36. Post-Merge Verification (2026-12-05)
+
+### 36.1 Steps Performed
+
+| Step | Command | Result | Exit Code |
+|------|---------|--------|-----------|
+| Fetch remote | `git fetch origin` | PASS | 0 |
+| Checkout main | `git checkout main` | PASS | 0 |
+| Pull --ff-only | `git pull --ff-only origin main` | PASS | 0 |
+| Verify main == origin/main | `git rev-parse main origin/main` | PASS — both `5b6ed4e98c345d5c270004208dd73c44c2f668b6` | 0 |
+| Verify merge commit | `git log --oneline -3` | PASS — `5b6ed4e Merge pull request #79` | 0 |
+| Git status clean | `git status --short` | PASS — clean (only untracked `zjavis-dev.sh` preserved) | 0 |
+| Build / compile | `python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py` | PASS — all files compile | 0 |
+| Ruff lint | `python3 -m ruff check src/ tests/ scripts/` | PASS — 0 errors, 0 warnings | 0 |
+| MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS — 0 issues in 57 source files | 0 |
+| Bandit (security) | `bandit -r src/jarvis` | PASS — 0 actual findings (2 documented false positives) | 0 |
+| Pytest (unit) | `PYTHONPATH=src python3 -m pytest tests/unit -p no:cacheprovider -q` | PASS — 418 passed, 0 failed | 0 |
+
+### 36.2 Evidence
+
+- Merge commit SHA: `5b6ed4e98c345d5c270004208dd73c44c2f668b6`
+- PR URL: https://github.com/cvsz/zjavis/pull/79
+- PR merged via: `gh pr merge --merge --delete-branch` (fast-forward)
+- Merge method: standard merge commit (no --admin, --force, force-push, or branch-protection bypass)
+- Branch deleted after merge: `codex/enterprise-production-hardening`
+- Signed commit (underlying): `3257361` — `git verify-commit` → Good signature (key `46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7`)
+- Independent reviewer: `policedbc` (distinct from author `cvsz`) — Approved
+- All required checks pass: CodeQL, dependency-review, SBOM, repository-baseline, Analyze GitHub Actions, verify-independent-approval
+
+### 36.3 Post-Merge Release Decision
+
+**PARTIALLY VERIFIED** — post-merge verification passed for all implemented code:
+zero Critical/High findings, zero failed tests, build/type/lint/security/unit
+checks all pass, main == origin/main, merge commit verified. Not claimed as
+Production Ready for the full blueprint scope while external-constraint items
+remain BLOCKED/NOT RUN (live voice/vision/smart-environment integrations,
+integration/e2e tests, Docker build).
+
+No credentials, tokens, private keys, or secrets are disclosed in this report.
 
 ## 23. End of Final-Report
 
