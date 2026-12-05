@@ -41,8 +41,8 @@ The roadmap below tracks the actual implementation status of zjavis, not the gen
 - [x] Keyword search with tenant isolation
 - [x] Retention (expires_at, delete_expired_memories)
 - [x] Soft-delete (is_deleted)
-- [ ] Semantic/vector retrieval (pgvector) — NOT IMPLEMENTED (no pgvector extension available)
-- [ ] Document ingestion pipeline — NOT IMPLEMENTED
+- [x] Semantic/vector retrieval — IMPLEMENTED (JSON embeddings + cosine similarity in Python; no pgvector extension required) — `src/jarvis/ai/memory.py`
+- [x] Document ingestion pipeline — IMPLEMENTED — `ingest_document()` with chunking, embedding, and per-chunk memory records — `src/jarvis/ai/memory.py`
 
 ## Phase 4 — Voice Intelligence (IMPLEMENTED — code-ready; live BLOCKED)
 
