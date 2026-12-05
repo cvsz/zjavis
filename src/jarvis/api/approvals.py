@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,7 +51,7 @@ async def request_approval(
             risk_level="medium",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> ApprovalResponse:
     """Request approval for a consequential action."""
     user = await get_current_user(session, authorization)
@@ -74,7 +74,7 @@ async def request_approval(
 @router.get("", response_model=list[ApprovalResponse])
 async def list_approvals(
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
     state: str | None = None,
     limit: int = 50,
 ) -> list[ApprovalResponse]:
@@ -111,7 +111,7 @@ async def list_approvals(
 async def get_approval(
     approval_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> ApprovalResponse:
     """Get a single approval by ID, scoped to the user's tenant."""
     user = await get_current_user(session, authorization)
@@ -147,7 +147,7 @@ async def grant_approval(
             risk_level="high",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> ApprovalResponse:
     """Grant a pending approval, scoped to the user's tenant."""
     user = await get_current_user(session, authorization)
@@ -184,7 +184,7 @@ async def deny_approval(
             risk_level="high",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> ApprovalResponse:
     """Deny a pending approval, scoped to the user's tenant."""
     user = await get_current_user(session, authorization)

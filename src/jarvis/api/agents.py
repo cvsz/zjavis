@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -64,7 +64,7 @@ async def create_agent(
             risk_level="medium",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> AgentResponse:
     """Create a new agent definition."""
     user = await get_current_user(session, authorization)
@@ -96,7 +96,7 @@ async def create_agent(
 @router.get("", response_model=list[AgentResponse])
 async def list_agents(
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
     is_active: bool | None = None,
     limit: int = 50,
 ) -> list[AgentResponse]:
@@ -128,7 +128,7 @@ async def list_agents(
 async def get_agent(
     agent_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> AgentResponse:
     """Get a single agent by ID."""
     user = await get_current_user(session, authorization)
@@ -163,7 +163,7 @@ async def update_agent(
             risk_level="medium",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> AgentResponse:
     """Update an agent definition."""
     user = await get_current_user(session, authorization)
@@ -214,7 +214,7 @@ async def delete_agent(
             risk_level="high",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> None:
     """Delete an agent definition."""
     user = await get_current_user(session, authorization)

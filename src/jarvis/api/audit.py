@@ -6,7 +6,7 @@ Integrates with the AuditService for business logic.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,7 +35,7 @@ class AuditEventResponse(BaseModel):
 @router.get("/events", response_model=list[AuditEventResponse])
 async def list_audit_events(
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
     event_type: str | None = None,
     event_category: str | None = None,
     limit: int = 100,

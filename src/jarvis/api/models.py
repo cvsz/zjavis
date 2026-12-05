@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from pydantic import BaseModel
 
 from jarvis.ai.gateway import gateway
@@ -81,7 +81,7 @@ def _capability_response(capability: Any) -> ModelCapabilityResponse:
 )
 async def list_providers(
     session=Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[ProviderResponse]:
     """Return every provider registered with the model gateway."""
     _ = await get_current_user(session, authorization)
@@ -106,7 +106,7 @@ async def list_providers(
 )
 async def list_models(
     session=Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[ModelResponse]:
     """Return every model registered with the model gateway."""
     _ = await get_current_user(session, authorization)
@@ -137,7 +137,7 @@ async def list_models(
 )
 async def list_routes(
     session=Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[RouteResponse]:
     """Return the model routing table (task type -> provider/model)."""
     _ = await get_current_user(session, authorization)
@@ -164,7 +164,7 @@ async def list_routes(
 )
 async def list_usage(
     session=Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[UsageStatsResponse]:
     """Return per provider:model usage and budget statistics."""
     _ = await get_current_user(session, authorization)

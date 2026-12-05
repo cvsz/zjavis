@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -63,7 +63,7 @@ async def create_memory(
             risk_level="low",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> MemoryResponse:
     """Create a new memory item."""
     user = await get_current_user(session, authorization)
@@ -100,7 +100,7 @@ async def create_memory(
 @router.get("", response_model=list[MemoryResponse])
 async def list_memories(
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
     memory_type: str | None = None,
     limit: int = 50,
 ) -> list[MemoryResponse]:
@@ -137,7 +137,7 @@ async def list_memories(
 async def get_memory(
     memory_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> MemoryResponse:
     """Get a single memory by ID."""
     user = await get_current_user(session, authorization)
@@ -174,7 +174,7 @@ async def delete_memory(
             risk_level="medium",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> None:
     """Soft-delete a memory item."""
     user = await get_current_user(session, authorization)
@@ -196,7 +196,7 @@ async def summarize_conversation(
             risk_level="low",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> MemoryResponse:
     """Summarize a conversation into a memory item."""
     user = await get_current_user(session, authorization)
@@ -264,7 +264,7 @@ async def search_memory(
     conversation_id: UUID,
     query: str,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
     limit: int = 10,
 ) -> list[MemoryResponse]:
     """Search memory within a conversation."""
@@ -335,7 +335,7 @@ async def ingest_document(
             risk_level="low",
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> IngestResponse:
     """Ingest a document into memory: chunk, embed, and store each chunk."""
     user = await get_current_user(session, authorization)
@@ -380,7 +380,7 @@ async def ingest_document(
 async def semantic_search_memory(
     request: SemanticSearchRequest,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[MemoryResponse]:
     """Semantic (vector-similarity) search across tenant memories."""
     user = await get_current_user(session, authorization)

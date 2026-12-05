@@ -10,7 +10,7 @@ from __future__ import annotations
 import base64
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,7 +67,7 @@ class TextToSpeechResponse(BaseModel):
 async def speech_to_text(
     request: SpeechToTextRequest,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> SpeechToTextResponse:
     """Convert speech audio to text."""
     if not settings.voice_enabled:
@@ -127,7 +127,7 @@ async def speech_to_text(
 async def text_to_speech(
     request: TextToSpeechRequest,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> TextToSpeechResponse:
     """Convert text to speech audio."""
     if not settings.voice_enabled:
