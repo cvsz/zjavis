@@ -67,9 +67,9 @@ At minimum, verify Markdown/YAML syntax for touched files, workflow permissions/
 | Ruff format | `python3 -m ruff format --check src/ tests/ scripts/` | PASS (119 files already formatted) |
 | MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS (0 issues in 54 source files) |
 | ShellCheck | `shellcheck -s bash scripts/*.sh .github/scripts/*.sh` | PASS (no errors) |
-| Pytest (unit + integration) | `PYTHONPATH=src python3 -m pytest tests/unit tests/integration` | 375 passed, 0 failed |
+| Pytest (unit + integration) | `PYTHONPATH=src python3 -m pytest tests/unit tests/integration` | 480 passed, 0 failed |
 | Pytest (template) | `PYTHONPATH=src python3 -m pytest tests/test_*.py` | 46 passed, 48 subtests passed |
-| Pytest (all) | `PYTHONPATH=src python3 -m pytest tests/` | 375 passed, 0 failed |
+| Pytest (all) | `PYTHONPATH=src python3 -m pytest tests/` | 480 passed, 0 failed |
 | Bandit (security) | `bandit -r src/jarvis` | 2 Low (both documented False Positives; 0 actual findings) |
 | validate_repo | `python3 scripts/validate_repo.py` | PASS |
 | Docker build | `docker build -t jarvis:local .` | PASS (image `jarvis:local` built successfully) |
@@ -85,6 +85,7 @@ At minimum, verify Markdown/YAML syntax for touched files, workflow permissions/
 - Engineering capabilities (repository discovery, architecture analysis) now self-register in the engineering capability registry on package import.
 - Terminal adapter default changed to `enabled=False` (security-by-default; all adapters disabled unless explicitly enabled).
 - `alembic/env.py` fixed: `connectable.dispose()` no longer awaited on sync engine (was `await connectable.dispose()` raising `TypeError: 'NoneType' object can't be awaited`, blocking all Alembic migrations); `alembic upgrade head` verified passing against live PostgreSQL.
+- RBAC permission filtering: `_ensure_default_permissions_and_role()` now grants only declared permissions (`Permission.all()`) to the default role, excluding stale database rows (e.g. `drill:read`).
 
 ## Pull requests and releases
 
