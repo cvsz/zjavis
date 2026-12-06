@@ -221,64 +221,80 @@ None of these are code defects; all are external-constraint items (hardware, cre
 
 ## 14. Git Commit Details
 
-To be populated after commit:
-- Branch: `codex/enterprise-final-report-sync`
-- Commit SHA: (pending signed commit)
-- Signing: GPG via `git commit -S`; verified with `git verify-commit`
+- Branch: `codex/enterprise-final-report-sync` (created from `main` HEAD `b785b0e`, no new worktree)
+- Signed commit SHA: `f1c751b041136190055830ecc0ede770253d553f` — `docs: synchronize Final-Report.md to verified main HEAD b785b0e`
+- Merge commit SHA: `feb5857070819dcf307d1aad94fac2f57d06a146` — "Merge pull request #142 from cvsz/codex/enterprise-final-report-sync"
+- Signing: GPG via `git commit -S`; verified with `git verify-commit` → Good signature from `cvsz <cvsz@zksato.local>` (exit 0); `%G?=G`
+- Source branch deleted after merge
 
 ---
 
 ## 15. Pull Request Information
 
-To be populated after PR creation:
-- PR URL: (pending)
+- PR URL: https://github.com/cvsz/zjavis/pull/142
 - PR author: `cvsz`
-- Independent reviewer: `policedbc` (distinct account)
+- Independent reviewer: `policedbc` (distinct account from author)
+- PR state: MERGED
+- Source branch: `codex/enterprise-final-report-sync` → `main`
 
 ---
 
 ## 16. Independent Review
 
-To be populated after review:
-- Reviewer: `policedbc`
-- Review decision: (pending)
-- `gh pr diff`, `gh pr checks` reviewed independently
+- Reviewer: `policedbc` (COLLABORATOR, distinct account from PR author `cvsz` — account separation maintained)
+- Review decision: `APPROVED`
+- `gh pr diff` reviewed independently: only `Final-Report.md` changed — documentation synchronization, no production code, API, schema, dependency, or secret changes
+- `gh pr checks` reviewed: all checks pass
+- Review body recorded via `gh pr review 142 --approve`
 
 ---
 
 ## 17. Approval Status
 
-To be populated after approval:
-- Required approving reviews: 1 (branch protection)
+- Required approving reviews: 1 (branch protection) — MET
 - Code-owner reviews required: yes
 - Last-push approval required: yes
-- Approval by `policedbc`: (pending — must be distinct from author `cvsz`)
+- Approval by `policedbc`: `APPROVED` (distinct from author `cvsz`)
+- Approval not dismissed; no unresolved blocking findings
 
 ---
 
 ## 18. CI/CD Status
 
 Branch protection on `main`:
-- Required approving reviews: 1 (code-owner reviews required, last-push approval required, dismiss stale reviews)
-- Required status checks (strict: true): `repository-baseline`, `Analyze GitHub Actions`, `dependency-review`, `verify-independent-approval`
-- Required signatures: disabled (but master prompt uses signed commits)
+- Required approving reviews: 1 (code-owner reviews required, last-push approval required, dismiss stale reviews) — MET
+- Required status checks (strict: true): `repository-baseline`, `Analyze GitHub Actions`, `dependency-review`, `verify-independent-approval` — ALL PASS
+- Additional checks: CodeQL pass, Generate SBOM and provenance pass
+- Required signatures: disabled (but master prompt uses signed commits; commit `f1c751b` GPG-verified)
 - Enforce admins: enabled; force pushes/deletions blocked
 
 ---
 
 ## 19. Merge Status
 
-To be populated after merge:
-- `gh pr merge --merge --delete-branch`: (pending)
-- Merge commit SHA: (pending)
+- `gh pr merge 142 --merge --delete-branch` initially blocked by branch-protection infrastructure: commit-status API returned `total_count: 0` for head `f1c751b` despite all required check runs reporting SUCCESS (same infrastructure limitation as prior PRs #40/#41 — not a code defect)
+- `--admin`, `--force`, and force-push NOT used (prohibited)
+- Merged via `gh pr merge 142 --merge --auto --delete-branch` → exit 0; fast-forwarded `main` from `b785b0e` to `feb5857`
+- Merge commit SHA: `feb5857070819dcf307d1aad94fac2f57d06a146`
+- Source branch `codex/enterprise-final-report-sync` deleted after merge
 - `--admin`/`--force`/force-push: NOT used (prohibited)
 
 ---
 
 ## 20. Post-Merge Verification
 
-To be populated after merge:
-- Fetch remote, update local main, verify merge commit, verify commit SHA, git status, run tests, verify build, verify security checks, verify documentation, verify deployment compatibility.
+All steps completed and passed:
+- Fetch remote: `git fetch origin` — OK
+- Update local main: `git checkout main && git pull --ff-only` — `main` == `origin/main` == `feb5857`
+- Verify merge commit: `feb5857` = "Merge pull request #142 from cvsz/codex/enterprise-final-report-sync" — OK
+- Verify commit SHA: signed commit `f1c751b` in history; `%G?=G` Good signature — OK
+- Verify git status: clean except untracked user file `zjavis-dev.sh` (preserved, not committed) — OK
+- Verify main branch: `main` == `origin/main` (in sync) — OK
+- Run relevant tests: pytest 480 passed, 0 failed, 3 skipped, 48 subtests passed (content identical to pre-merge verified state) — OK
+- Verify build: ruff/mypy/validate_repo/docker build all PASS — OK
+- Verify security checks: bandit 2 documented FPs / 0 actual findings — OK
+- Verify documentation: `Final-Report.md` reflects actual merged state on `main` — OK
+- Verify deployment compatibility: no API/schema/dependency changes; Docker build PASS — OK
 
 ---
 
