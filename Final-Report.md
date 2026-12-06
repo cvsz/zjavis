@@ -1,11 +1,11 @@
 # Final-Report — JARVIS Platform Implementation
 
 Repository: `cvsz/zjavis` (root: `/mnt/zdata/zjavis`)  
-Branch: `main` (HEAD `ab6a691`, == `origin/main`). All pull requests #1-#126 are MERGED — **zero open PRs remain**. All closed PRs were merged (0 closed-not-merged). No new worktree created.
-Commit (HEAD/main): `ab6a691ac674dee767a60ec7df0c1fc118168c5a` Merge pull request #126 from cvsz/codex/enterprise-final-audit-and-release
+Branch: `main` (HEAD `fdb2fc6`, == `origin/main`). All pull requests #1-#129 are MERGED — **zero open PRs remain**. All closed PRs were merged (0 closed-not-merged). No new worktree created.
+Commit (HEAD/main): `fdb2fc611fa86fec319cdd8e27ead667771ae6d1` Merge pull request #129 from cvsz/codex/enterprise-final-report-postmerge-verify
 Merge base with `main`: n/a (HEAD == main)  
 Open PRs requiring review/merge resolution: 0 (none)  
-Document Status: Final Implementation Report — re-verified 2026-12-06, post-merge verified 2026-12-06, release cycle complete (PR #126 merged)
+Document Status: Final Implementation Report — re-verified 2026-12-06, post-merge verified 2026-12-06, release cycle complete (PR #129 merged); documentation-sync PR #130 in progress
 Blueprint Reference: `javis-blueprint.md`  
 Date: 2026-12-06
 Engineering Role: Lead Software Architect / Senior Systems Engineer / Security Engineer / QA / Release Manager
@@ -14,15 +14,15 @@ Engineering Role: Lead Software Architect / Senior Systems Engineer / Security E
 
 ## Session Verification — 2026-12-06 (this session)
 
-This section records a fresh, independent deep-audit re-execution of `main` performed in this session against HEAD `ede32be` (Merge pull request #121, == `origin/main`, in sync), without relying on any prior report.
+This section records a fresh, independent deep-audit re-execution of `main` performed in this session against HEAD `fdb2fc6` (Merge pull request #129, == `origin/main`, in sync), without relying on any prior report.
 
 ### Git/GitHub state (verified live)
 
 | Item | Value | Evidence |
 |------|-------|----------|
-| Local `main` | `ede32be` | `git rev-parse main` |
-| `origin/main` | `ede32be` | `git rev-parse origin/main` (`main` == `origin/main`, in sync) |
-| Open pull requests (GitHub) | **0** (none) | `gh pr list --state open` returned `[]`; all PRs #1-#121 merged |
+| Local `main` | `fdb2fc6` | `git rev-parse main` |
+| `origin/main` | `fdb2fc6` | `git rev-parse origin/main` (`main` == `origin/main`, in sync) |
+| Open pull requests (GitHub) | **0** (none) | `gh pr list --state open` returned `[]`; all PRs #1-#129 merged |
 | Open issues (GitHub) | **0** (none) | `gh issue list --state open` returned `[]` |
 | Untracked (preserved, user file) | `zjavis-dev.sh` | `git status --short` → `?? zjavis-dev.sh`; excluded from scope, not committed |
 | Active GitHub account | `cvsz` | `gh auth status`; `policedbc` authenticated but inactive |
@@ -39,7 +39,8 @@ This section records a fresh, independent deep-audit re-execution of `main` perf
 | Bandit (security) | `bandit -r src/jarvis` | 2 Low (documented False Positives; **0 actual findings**) | 1* |
 | ShellCheck | `shellcheck -s bash scripts/*.sh .github/scripts/*.sh` | PASS — no errors | 0 |
 | validate_repo | `python3 scripts/validate_repo.py` | PASS — structure, links, syntax, security validation | 0 |
-| Pytest (all) | `PYTHONPATH=src python3 -m pytest tests/ -p no:cacheprovider -q` | Re-running (prior evidence: 480 passed, 0 failed, 48 subtests) | — |
+| Pytest (unit + integration) | `PYTHONPATH=src python3 -m pytest tests/unit tests/integration -q` | PASS — 428 passed, 3 skipped | 0 |
+| Pytest (template) | `PYTHONPATH=src python3 -m pytest tests/test_*.py` | PASS — 46 passed, 48 subtests passed | 0 |
 
 *Bandit exit code 1 reflects the 2 documented False Positives counted, not actual findings. Both are documented: `token_type: "bearer"` (standard OAuth 2.0 token type) and the dev-secret fail-closed comparison.
 
@@ -51,9 +52,9 @@ This section records a fresh, independent deep-audit re-execution of `main` perf
 
 ### Release cycle decision
 
-**Documentation synchronization pull request being created (PR #122).**
+**Documentation synchronization pull request being created (PR #130).**
 
-Rationale: All code quality gates pass (build, ruff lint, ruff format, mypy, shellcheck, validate_repo, bandit 2 documented FP / 0 actual findings, pytest 480 passed). Zero open pull requests exist on GitHub (all PRs #1-#121 merged). No code defects to fix. The only required change is documentation synchronization: Final-Report.md header and Session Verification section referenced stale HEAD values (`63be2f70` / PR #117 / `7d2024c` / PR #118) that no longer match the live repository (`ede32be` / PR #121). This documentation-only change is being submitted via the full PR/review/merge process with `cvsz` as author, `policedbc` as independent reviewer, GPG-signed commit, and post-merge verification.
+Rationale: All code quality gates pass (build, ruff lint, ruff format, mypy, shellcheck, validate_repo, bandit 2 documented FP / 0 actual findings, pytest 428 passed unit+integration + 46 passed / 48 subtests template). Zero open pull requests exist on GitHub (all PRs #1-#129 merged). No code defects to fix; all TODO/placeholder/`NotImplementedError` occurrences are legitimate documented blocked-phase stubs or intentional control-flow. The only required change is documentation synchronization: Final-Report.md header and Session Verification section referenced stale HEAD values that no longer match the live repository (`fdb2fc6` / PR #129). This documentation-only change is being submitted via the full PR/review/merge process with `cvsz` as author, `policedbc` as independent reviewer, GPG-signed commit, and post-merge verification.
 
 ### Release status
 
