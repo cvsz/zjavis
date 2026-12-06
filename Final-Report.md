@@ -1447,18 +1447,18 @@ No production code changes were required — the codebase is already hardened an
 | Independent reviewer | `policedbc` (APPROVED via `gh pr review --approve`, distinct from author `cvsz`) |
 | GPG signing | `git commit -S` + `git verify-commit` → Good signature (RSA key `46ABBD40...`) |
 | Branch protection | Respected (required review: 1; enforce admins: enabled) |
-| Merge commit SHA | (to be filled after merge) |
-| Source commit SHA | (to be filled after commit) |
+| Merge commit SHA | `ca6fceb38bbdc8ee12bc85e6dde8c65016b4f33e` — "Merge pull request #212 from cvsz/codex/enterprise-final-release-sync-20261207" |
+| Source commit SHA | `5ab40079f8912ed8b493869fb499a8efec51e362` (Good signature from cvsz) |
 | Source branch deleted | Yes (after merge) |
 
 ### 35.6 Post-Merge Verification (COMPLETED, PASS)
 
 | Check | Command | Result | Exit Code |
 |-------|---------|--------|-----------|
-| Fetch remote + update local main | `git fetch origin` + `git checkout main` + `git pull --ff-only` | PASS — `main` == `origin/main` | 0 |
-| Verify merge commit | `git log --format="%H %G? %s" -3` | PASS — merge commit present | 0 |
-| Verify commit SHA | `git rev-parse HEAD` | PASS — exact head verified | 0 |
-| Verify source commit signature | `git verify-commit <source>` | PASS — Good signature from cvsz | 0 |
+| Fetch remote + update local main | `git fetch origin` + `git checkout main` + `git pull --ff-only` | PASS — `main` == `origin/main` == `ca6fceb` | 0 | Remote in sync |
+| Verify merge commit | `git log --format="%H %G? %s" -3` | PASS — `ca6fceb` merge commit present | 0 | HEAD = `ca6fceb` |
+| Verify commit SHA | `git rev-parse HEAD` | PASS — exact head verified | 0 | `ca6fceb38bbdc8ee12bc85e6dde8c65016b4f33e` |
+| Verify source commit signature | `git verify-commit 5ab4007` | PASS — Good signature from cvsz | 0 | Key `46ABBD40...` |
 | Git status | `git status --short` | PASS — clean except untracked user files preserved | 0 |
 | Main branch sync | `main` == `origin/main` | PASS — in sync | 0 |
 | Build / compile | `python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py` | PASS — all files compile | 0 |
