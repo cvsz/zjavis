@@ -15,9 +15,10 @@ from pydantic import BaseModel
 
 from jarvis.ai.gateway import gateway
 from jarvis.api.auth import get_current_user
-from jarvis.auth import get_or_create_user_tenant
+from jarvis.auth import get_or_create_user_tenant, require_policy
 from jarvis.core.config import settings
 from jarvis.core.logging import get_logger
+from jarvis.core.security import Permission
 from jarvis.db import get_session
 
 logger = get_logger(__name__)
@@ -81,6 +82,12 @@ def _capability_response(capability: Any) -> ModelCapabilityResponse:
 )
 async def list_providers(
     session=Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(
+            required_permission=Permission.READ,
+            action="list model providers",
+        )
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[ProviderResponse]:
     """Return every provider registered with the model gateway."""
@@ -106,6 +113,12 @@ async def list_providers(
 )
 async def list_models(
     session=Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(
+            required_permission=Permission.READ,
+            action="list models",
+        )
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[ModelResponse]:
     """Return every model registered with the model gateway."""
@@ -137,6 +150,12 @@ async def list_models(
 )
 async def list_routes(
     session=Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(
+            required_permission=Permission.READ,
+            action="list model routes",
+        )
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[RouteResponse]:
     """Return the model routing table (task type -> provider/model)."""
@@ -164,6 +183,12 @@ async def list_routes(
 )
 async def list_usage(
     session=Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(
+            required_permission=Permission.READ,
+            action="list model usage",
+        )
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[UsageStatsResponse]:
     """Return per provider:model usage and budget statistics."""

@@ -12,8 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from jarvis.api.auth import get_current_user
 from jarvis.audit import AuditService
-from jarvis.auth import get_or_create_user_tenant
+from jarvis.auth import get_or_create_user_tenant, require_policy
 from jarvis.core.logging import get_logger
+from jarvis.core.security import Permission
 from jarvis.db import get_session
 
 logger = get_logger(__name__)
@@ -35,6 +36,12 @@ class AuditEventResponse(BaseModel):
 @router.get("/events", response_model=list[AuditEventResponse])
 async def list_audit_events(
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(
+            required_permission=Permission.READ,
+            action="list audit events",
+        )
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
     event_type: str | None = None,
     event_category: str | None = None,
