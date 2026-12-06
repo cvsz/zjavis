@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JARVIS — Login</title>
+  <meta name="description" content="JARVIS Personal AI Operating System operator login" />
+</head>
+<body>
+  <main>
+    <h1>JARVIS</h1>
+    <p>Personal AI Operating System</p>
+    <form id="loginForm" method="post" action="/api/v1/auth/login">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required />
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required />
+      <button type="submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

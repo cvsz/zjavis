@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JARVIS — Dashboard</title>
+  <meta name="description" content="JARVIS operator dashboard" />
+</head>
+<body>
+  <main>
+    <h1>JARVIS Dashboard</h1>
+    <nav>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/api/v1/agents">Agents</a>
+      <a href="/api/v1/tasks">Tasks</a>
+      <a href="/api/v1/approvals">Approvals</a>
+      <a href="/api/v1/audit/events">Audit</a>
+    </nav>
+    <section id="system-health">System Health</section>
+    <section id="model-status">Model Status</section>
+    <section id="task-center">Task Center</section>
+    <section id="agent-monitor">Agent Monitor</section>
+    <section id="memory-center">Memory Center</section>
+    <script>
+      const token = localStorage.getItem('jarvis_token');
+      if (!token) {
+        window.location.replace('/login');
+      }
+    </script>
+  </main>
+</body>
+</html>
