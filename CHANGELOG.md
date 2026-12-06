@@ -41,3 +41,4 @@ The format follows Keep a Changelog conventions; generated projects should adopt
 - Added fail-closed repository-administration verification.
 - Added protected-branch controls for required reviews/checks, conversation resolution, force-push prevention, and deletion prevention.
 - Added documented verification for Dependabot, private vulnerability reporting, secret scanning/push protection, and least-privilege Actions permissions where supported.
+- Added `require_policy()` defense-in-depth authorization to read-only GET endpoints in `api/models.py` (list providers, models, routes, usage) and `api/audit.py` (list audit events), requiring `Permission.READ` in addition to authentication (PR #232, commit 8817a4a).
