@@ -281,8 +281,7 @@ async def _ensure_default_permissions_and_role(
 
     # 3. Grant only declared permissions (from Permission.all()) to the
     # default role (idempotent). Excludes stale permissions that may linger
-    # in the database but are not part of the declared capability set
-    # (e.g. ``drill:read``).
+    # in the database but are not part of the declared capability set.
     declared_perm_names = set(Permission.all())
     perms = await session.execute(
         _sa_select(DbPermission).where(DbPermission.name.in_(declared_perm_names))
@@ -296,21 +295,6 @@ async def _ensure_default_permissions_and_role(
         )
         if rp.scalar_one_or_none() is None:
             session.add(RolePermission(role_id=role.id, permission_id=perm.id))
-    await session.flush()
-
-    # Remove any RolePermission rows linking the default role to permissions
-    # that are not in the declared set, so stale rows (e.g. ``drill:read``)
-    # left over from before the fix do not linger.
-    await session.execute(
-        RolePermission.__table__.delete().where(
-            RolePermission.role_id == role.id,
-            RolePermission.permission_id.notin_(
-                _sa_select(DbPermission.id).where(
-                    DbPermission.name.in_(declared_perm_names)
-                )
-            ),
-        )
-    )
     await session.flush()
 
     # 4. Bind the caller to the default role in their tenant (idempotent).

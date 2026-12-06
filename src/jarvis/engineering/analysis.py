@@ -98,8 +98,12 @@ class ArchitectureAnalyzer:
                             fp = os.path.join(dir_path, f)
                             line_count = await asyncio.to_thread(_count_lines, fp)
                             total_lines += line_count
-                        except OSError:
-                            pass
+                        except OSError as exc:
+                            logger.debug(
+                                "Skipped line count for %s: %s",
+                                fp,
+                                exc,
+                            )
             if file_count > 0:
                 report.layers.append(
                     LayerInfo(

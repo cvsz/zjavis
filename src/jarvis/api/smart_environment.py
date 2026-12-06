@@ -6,7 +6,7 @@ Gated behind the smart_environment_enabled configuration flag.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,7 +36,7 @@ class DeviceStateResponse(BaseModel):
 @router.get("/devices", response_model=DeviceListResponse)
 async def list_devices(
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> DeviceListResponse:
     """List all available smart environment devices."""
     await get_current_user(session, authorization)
@@ -48,7 +48,7 @@ async def list_devices(
 async def get_device_state(
     device_id: str,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> DeviceStateResponse:
     """Get the current state of a device."""
     await get_current_user(session, authorization)
@@ -68,7 +68,7 @@ async def set_device_state(
     device_id: str,
     request: DeviceStateRequest,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> DeviceStateResponse:
     """Set the state of a device."""
     await get_current_user(session, authorization)

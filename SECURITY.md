@@ -140,15 +140,16 @@ Security incidents affecting production systems should preserve evidence and use
 | A4 | Medium | `src/jarvis/api/auth.py` | Login returned tokens but created no session record — tokens could not be tracked or revoked | Login now persists a `Session` row (token hash, expiry, tenant) for revocation and audit support | FIXED |
 | A5 | Medium | `src/jarvis/ai/agent_runtime.py` | `AgentRuntime.execute_task()` loaded a task by ID only, with no tenant/user scope check — a caller knowing another tenant's task ID could invoke it | `execute_task()` now accepts `tenant_id` and `user_id` and rejects the call with `AuthorizationError` (`tenant_isolation_violation` / `user_ownership_violation`) when the task does not belong to the scoped principal | FIXED |
 | A6 | Low | `src/jarvis/tools/terminal.py` | Shared `terminal_tool` singleton was `enabled=True` by default, contradicting the security-by-default principle that all adapters are disabled unless explicitly enabled | `terminal_tool` default changed to `enabled=False`; Git and Docker adapters use their own dedicated `TerminalToolAdapter(enabled=True)` instances so they remain independently operable | FIXED |
+| A7 | Medium | `src/jarvis/auth/__init__.py` | `_ensure_default_permissions_and_role()` granted every `DbPermission` row from the database to the default role, including stale permissions (e.g. `drill:read`) not in the declared capability set | Filter to declared permissions only (`Permission.all()`) before granting; stale DB rows excluded | FIXED |
 
 ### Security areas not yet implemented (BLOCKED / NOT RUN)
 
-- Voice interface (STT/TTS): requires audio hardware + provider credentials → BLOCKED
-- Vision interface: requires GPU hardware + vision model credentials → BLOCKED
+- Voice interface (STT/TTS): provider implementations, audio validation, policy enforcement, and tests IMPLEMENTED; live integration BLOCKED — requires audio hardware + STT/TTS provider credentials
+- Vision interface: provider implementations, image validation, policy enforcement, and tests IMPLEMENTED; live integration BLOCKED — requires GPU hardware + vision model credentials
 - Smart environment / IoT: requires device hardware + credentials → BLOCKED
 - Backup/restore: not implemented → NOT RUN
 - OpenTelemetry / distributed tracing: metrics endpoint exists, no tracing → NOT RUN
-- GPG commit signing: signing key requires passphrase; no TTY available in non-interactive environment → BLOCKED (cannot complete `git commit -S` without passphrase provisioning)
+- GPG commit signing: functional via loopback pinentry (`gpg --batch --no-tty --pinentry-mode loopback`); signing key has no passphrase; `git commit -S` + `git verify-commit` → Good signature (VERIFIED in current session). Not blocked.
 - Kubernetes/Helm deployment: deferred per blueprint §16.3 → NOT RUN
 - Load/stress testing: no production-scale workload available → NOT RUN
 - Dashboard/Clients (Phase 10): not implemented → NOT RUN
@@ -158,11 +159,11 @@ Security incidents affecting production systems should preserve evidence and use
 | Check | Command | Result | Evidence |
 |-------|---------|--------|----------|
 | Build | `python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py` | PASS | All files compile without syntax errors |
-| Ruff lint | `python3 -m ruff check src/ tests/ scripts/` | PASS | 0 errors, 0 warnings across 92 files |
-| Ruff format | `python3 -m ruff format --check src/ tests/ scripts/` | PASS | 92 files already formatted |
-| MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS | 0 issues in 51 source files |
+| Ruff lint | `python3 -m ruff check src/ tests/ scripts/` | PASS | 0 errors, 0 warnings across 106 files |
+| Ruff format | `python3 -m ruff format --check src/ tests/ scripts/` | PASS | 106 files already formatted |
+| MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS | 0 issues in 53 source files |
 | ShellCheck | `shellcheck -s bash scripts/*.sh .github/scripts/*.sh` | PASS | No errors |
-| Pytest (all) | `PYTHONPATH=src python3 -m pytest tests/` | PASS | 330 passed, 0 failed |
+| Pytest (all) | `PYTHONPATH=src python3 -m pytest tests/` | PASS | 480 passed, 0 failed (48 subtests) |
 | Bandit (security) | `bandit -r src/jarvis` | 2 Low (False Positives) | Both documented above; 0 actual findings |
 | validate_repo | `python3 scripts/validate_repo.py` | PASS | Structure, links, syntax, security validation passed |
 | Docker build | `docker build -t jarvis:local .` | PASS | Image `jarvis:local` built successfully |

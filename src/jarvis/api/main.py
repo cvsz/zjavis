@@ -171,6 +171,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(conversations_router)
     app.include_router(memory_router)
+    app.include_router(models_router)
     app.include_router(approvals_router)
     app.include_router(audit_router)
     app.include_router(agents_router)
@@ -179,7 +180,6 @@ def create_app() -> FastAPI:
     app.include_router(vision_router)
     app.include_router(agent_runtime_router)
     app.include_router(smart_environment_router)
-    app.include_router(models_router)
     app.include_router(ui_router)
 
     logger.info(

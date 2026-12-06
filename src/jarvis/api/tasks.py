@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -66,7 +66,7 @@ async def create_task(
             require_approval_on=frozenset({Permission.DATABASE_MUTATE}),
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> TaskResponse:
     """Create a new task."""
     user = await get_current_user(session, authorization)
@@ -102,7 +102,7 @@ async def create_task(
 @router.get("", response_model=list[TaskResponse])
 async def list_tasks(
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
     state: str | None = None,
     task_type: str | None = None,
     limit: int = 50,
@@ -143,7 +143,7 @@ async def list_tasks(
 async def get_task(
     task_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> TaskResponse:
     """Get a single task by ID."""
     user = await get_current_user(session, authorization)
@@ -185,7 +185,7 @@ async def update_task(
             require_approval_on=frozenset({Permission.DATABASE_MUTATE}),
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> TaskResponse:
     """Update a task."""
     user = await get_current_user(session, authorization)
@@ -239,7 +239,7 @@ async def delete_task(
             require_approval_on=frozenset({Permission.DATABASE_MUTATE}),
         )
     ),
-    authorization: str | None = None,
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> None:
     """Delete a task."""
     user = await get_current_user(session, authorization)
