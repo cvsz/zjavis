@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jarvis.auth import (
@@ -102,6 +103,40 @@ async def get_me(
         is_active=user.is_active,
         is_superuser=user.is_superuser,
     )
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Revoke the current access token's session",
+)
+async def logout(
+    session: AsyncSession = Depends(get_session),  # noqa: B008
+    authorization: str | None = Header(default=None, alias="Authorization"),
+) -> None:
+    """Revoke the current access token's session.
+
+    Invalidates the presented bearer token so it can no longer be used
+    for authenticated requests. The session record is marked revoked so
+    that ``get_current_user()`` rejects the token on subsequent requests.
+    """
+    # get_current_user() already enforces that the session is valid and
+    # not revoked; here we mark it revoked so future use is rejected.
+    user = await get_current_user(session, authorization)
+    token = authorization.split(" ", 1)[1] if authorization else ""
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    result = await session.execute(
+        select(DbSession).where(
+            DbSession.token_hash == token_hash,
+            DbSession.user_id == user.id,
+        )
+    )
+    session_record = result.scalar_one_or_none()
+    if session_record is not None and not session_record.is_revoked:
+        session_record.is_revoked = True
+        session.add(session_record)
+        await session.commit()
+    logger.info("Session revoked", extra={"user_id": str(user.id)})
 
 
 @router.post(

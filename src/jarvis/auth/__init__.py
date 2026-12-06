@@ -4,6 +4,8 @@ token creation, session management, and policy-based authorization.
 
 from __future__ import annotations
 
+import hashlib
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -34,7 +36,7 @@ from jarvis.core.security import (
 from jarvis.db import get_session
 from jarvis.db.models import Permission as DbPermission
 from jarvis.db.models import Role, RoleBinding, RolePermission, Tenant, User
-from jarvis.db.models import Session as DbSession  # noqa: F401
+from jarvis.db.models import Session as DbSession
 
 logger = get_logger(__name__)
 
@@ -151,7 +153,8 @@ async def get_current_user(
         The authenticated User.
 
     Raises:
-        AuthenticationError: If the token is missing, malformed, or invalid.
+        AuthenticationError: If the token is missing, malformed, or invalid,
+            or if the token's session is revoked or expired.
     """
     if not authorization or not authorization.startswith("Bearer "):
         raise AuthenticationError("Missing or invalid authorization header")
@@ -170,6 +173,26 @@ async def get_current_user(
         raise AuthenticationError("User not found")
     if not user.is_active:
         raise AuthenticationError("User account is disabled")
+
+    # Enforce session revocation: the presented token must correspond to a
+    # valid (non-revoked, non-expired) Session record. This makes the token
+    # revocation record created at login actually enforceable, so a revoked
+    # or expired bearer token is rejected on every authenticated request.
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    now = datetime.now(UTC)
+    result = await session.execute(
+        select(DbSession).where(
+            DbSession.token_hash == token_hash,
+            DbSession.user_id == user.id,
+        )
+    )
+    session_record = result.scalar_one_or_none()
+    if (
+        session_record is None
+        or session_record.is_revoked
+        or session_record.expires_at <= now
+    ):
+        raise AuthenticationError("Session not found, revoked, or expired")
     return user
 
 
