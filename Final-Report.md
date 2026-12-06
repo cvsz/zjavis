@@ -1,8 +1,8 @@
 # Final-Report — JARVIS Platform Implementation
 
 Repository: `cvsz/zjavis` (root: `/mnt/zdata/zjavis`)
-Branch: `main` (HEAD `1c7626e5d7c9dc5cb80bbbe8efad28fd0f69ff0e` == `origin/main`). All pull requests #1–#144 merged; no open pull requests remain. PR #144 (`codex/enterprise-final-report-current-state` → `main`) MERGED, advancing `main` to `1c7626e`.
-Commit (HEAD/main): `1c7626e5d7c9dc5cb80bbbe8efad28fd0f69ff0e`
+Branch: `main` (HEAD `c2804a3` == `origin/main`). All pull requests #1–#146 merged; no open pull requests remain. PR #144 (`codex/enterprise-final-report-current-state` → `main`) MERGED advancing `main` to `1c7626e`; PR #145 (`codex/enterprise-independent-audit-verification` → `main`) MERGED advancing `main` to `baf4778`; PR #146 (`codex/enterprise-postmerge-verify-final` → `main`) MERGED advancing `main` to `c2804a3`.
+Commit (HEAD/main): `c2804a3` — "Merge pull request #146 from cvsz/codex/enterprise-postmerge-verify-final"
 Open PRs requiring review/merge resolution: none (all PRs merged)
 Document Status: Final Implementation Report — re-verified 2026-12-06
 Blueprint Reference: `javis-blueprint.md`
@@ -76,8 +76,9 @@ This session audited the full repository per the Enterprise Software Engineering
 | F20 | Medium | Social preview image | Was 1×1 placeholder | FIXED (real PNG) |
 | F21 | High | RBAC `get_user_permissions()` | Broken join returned empty perms | FIXED (junction table) |
 | F22 | High | `alembic/env.py` | `connectable.dispose()` awaited on sync engine | FIXED (no await) |
+| F23 | Medium | `src/jarvis/api/smart_environment.py` | `set_device_state` POST endpoint lacked `require_policy()` authorization and tenant scoping | FIXED (added `require_policy(Permission.DATABASE_MUTATE)` + `get_or_create_user_tenant`) |
 
-**Total findings:** 22 · **Fixed:** 12 · **Documented FP:** 2 · **BLOCKED:** 3 · **NOT RUN:** 5
+**Total findings:** 23 · **Fixed:** 13 · **Documented FP:** 2 · **BLOCKED:** 3 · **NOT RUN:** 5
 
 ---
 
@@ -112,6 +113,7 @@ All changes below are already present in `main` HEAD `b785b0e` (verified in this
 | 12 | Real 1200×630 social preview PNG (Pillow-only) | `scripts/generate_social_preview.py`, `docs/assets/social-preview.png` |
 | 13 | RBAC tests (default perms, tenant scoping, table existence, association persistence) | `tests/unit/test_rbac.py` |
 | 14 | `Final-Report.md` synchronized to HEAD `b785b0e` (this session) | `Final-Report.md` |
+| 15 | `require_policy(Permission.DATABASE_MUTATE)` + tenant scoping on `set_device_state` | `src/jarvis/api/smart_environment.py` |
 
 No new production dependencies were added. All existing dependencies remain pinned.
 
