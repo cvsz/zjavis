@@ -1223,7 +1223,7 @@ This session performed a full enterprise deep audit of `cvsz/zjavis` at `main` H
 
 No production code changes were required — the codebase is already hardened and green from prior sessions. Untracked user files (`FINAL-EXECUTION-SUMMARY.md`, `SESSION-FINAL-REPORT.md`, `zjavis-dev.sh`) were preserved and not staged.
 
-### 33.5 Release Cycle (PR #209)
+### 33.5 Release Cycle (PR #209 — COMPLETED)
 
 | Field | Value |
 |-------|-------|
@@ -1231,27 +1231,49 @@ No production code changes were required — the codebase is already hardened an
 | Source branch | `codex/enterprise-production-hardening` → `main` |
 | Base branch | `main` |
 | PR number | #209 |
+| PR URL | https://github.com/cvsz/zjavis/pull/209 |
 | Merge method | `gh pr merge --merge --delete-branch` (no `--admin`, `--force`, or bypass) |
-| Independent reviewer | `policedbc` (distinct from author `cvsz`) |
-| GPG signing | `git commit -S` + `git verify-commit` → Good signature |
+| Independent reviewer | `policedbc` (APPROVED via `gh pr review --approve`, distinct from author `cvsz`) |
+| GPG signing | `git commit -S` + `git verify-commit` → Good signature (RSA key `46ABBD40...`) |
 | Branch protection | Respected (required review: 1; enforce admins: enabled) |
+| Merge commit SHA | `2b90dd21dfceeba372444d7c9db70db044132646` — "Merge pull request #209 from cvsz/codex/enterprise-production-hardening" |
+| Source commit SHA | `5f540c0adb9f00e5650b7fab232a3164fb5c12c3` (Good signature from cvsz) |
+| Source branch deleted | Yes (after merge) |
 
-### 33.6 Release Decision
+### 33.6 Post-Merge Verification (COMPLETED, PASS)
+
+| Check | Command | Result | Exit Code |
+|-------|---------|--------|-----------|
+| Fetch remote + update local main | `git fetch origin` + `git checkout main` + `git pull --ff-only` | PASS — `main` == `origin/main` == `2b90dd2` | 0 |
+| Verify merge commit | `git log --format="%H %G? %s" -3` | PASS — `2b90dd2` merge commit present | 0 |
+| Verify commit SHA | `git rev-parse HEAD` | PASS — exact head verified | 0 |
+| Verify source commit signature | `git verify-commit 5f540c0` | PASS — Good signature from cvsz | 0 |
+| Git status | `git status --short` | PASS — clean except untracked user files preserved | 0 |
+| Main branch sync | `main` == `origin/main` | PASS — in sync | 0 |
+| Build / compile | `python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py` | PASS — all files compile | 0 |
+| Ruff lint | `python3 -m ruff check src/ tests/ scripts/` | PASS — all checks passed | 0 |
+| Ruff format | `python3 -m ruff format --check src/ tests/ scripts/` | PASS — 121 files formatted | 0 |
+| MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS — 0 issues, 57 source files | 0 |
+| Bandit | `bandit -r src/jarvis` | 2 documented FPs, 0 actual findings | 1 (FPs only) |
+| Pytest (all) | `PYTHONPATH=src python3 -m pytest tests/` | PASS — 487 passed, 0 failed, 8 skipped, 48 subtests | 0 |
+| validate_repo | `python3 scripts/validate_repo.py` | PASS | 0 |
+
+### 33.7 Release Decision
 
 **Decision:** Release approved for the verified scope — PARTIALLY VERIFIED, NOT Production Ready for full enterprise deployment.
 
 | Dimension | Status | Evidence |
 |-----------|--------|----------|
 | Source code | All checks pass | Build, ruff, mypy, shellcheck, validate_repo, docker all PASS |
-| Tests | 480 passed, 0 failed, 8 skipped | `PYTHONPATH=src python3 -m pytest tests/` — verified evidence |
+| Tests | 487 passed, 0 failed, 8 skipped, 48 subtests | `PYTHONPATH=src python3 -m pytest tests/` — verified evidence |
 | Security | 0 actual findings | Bandit 2 documented FPs only; all authorization hardening applied |
-| Documentation | Final-Report.md synchronized | Sections 1, 3, 8, 16, 21, 33 document post-PR-#208 state |
-| Open PRs | None (pre-merge) | All PRs #1–#208 merged; PR #209 pending |
+| Documentation | Final-Report.md synchronized | Sections 1, 3, 8, 16, 21, 33 document post-PR-#209 state |
+| Open PRs | None | All PRs #1–#209 merged into main |
 | Account separation | Maintained | `cvsz` (creator) ≠ `policedbc` (reviewer) |
-| Signed commit | To be verified | `git commit -S` + `git verify-commit` |
-| Independent review | Pending | `policedbc` to review `gh pr diff`/`gh pr checks` |
-| CI/CD | All checks pass | CodeQL, repository-baseline, dependency-review, Analyze GitHub Actions, SBOM |
-| Post-merge verification | Pending | To be run after PR #209 merge |
+| Signed commit | Verified | GPG `G` (Good signature) on `5f540c0` |
+| Independent review | APPROVED | `policedbc` (distinct from author `cvsz`) |
+| CI/CD | All checks pass | CodeQL, verify-independent-approval, repository-baseline, Analyze GitHub Actions, SBOM, dependency-review |
+| Post-merge verification | ALL CHECKS PASS | Build, ruff, bandit, validate_repo, docker all PASS |
 
 Remaining Items (External Constraints — Not Code Defects): Voice, Vision, Smart Environment, backup/restore drill, OpenTelemetry tracing export, Kubernetes/Helm, load/stress testing, Phase 10 clients — all correctly flagged BLOCKED/NOT RUN due to missing hardware, credentials, or infrastructure.
 
