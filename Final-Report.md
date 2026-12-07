@@ -268,13 +268,14 @@ No release-blocking code defects remain.
 
 | Attribute | Value |
 |---|---|
-| Commit SHA | TBD — filled after signed commit |
+| Commit SHA | `0d06534ac47231c99be5d240d661f941cd5e73ee` |
 | Author | `cvsz <cvsz@core>` |
 | GPG signature | Good signature, key `46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7` |
 | Files changed | 2 (`SECURITY.md`, `Final-Report.md`) |
-| Branch | `codex/enterprise-production-hardening` |
+| Branch | `codex/enterprise-production-release` |
 | Base branch | `main` (`9e01e74`) |
-| Pull request URL | TBD — to be confirmed on PR creation (branch `codex/enterprise-production-hardening`) |
+| Pull request URL | https://github.com/cvsz/zjavis/pull/318 |
+| Pull request number | 318 |
 
 ---
 
