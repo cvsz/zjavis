@@ -123,7 +123,7 @@ Security incidents affecting production systems should preserve evidence and use
 |----------|-------|--------|---------|
 | Critical | 0 | — | None |
 | High | 0 | RESOLVED | All 9 high-severity findings from prior audit fixed (tenant_id FK violations, auth header, CORS, config extra="forbid") |
-| Medium | 0 | — | None |
+| Medium | 1 | ACCEPTED RISK | Bandit B104: bind-all-interfaces `default="0.0.0.0"` at `src/jarvis/core/config.py:38`. Intentional documented default for WSL2/cross-VM access and container deployment (README documents `JARVIS_HOST` override; production operators bind behind a reverse proxy or set `JARVIS_HOST=127.0.0.1`/specific IP). Not a defect — changing the default would break the documented cross-VM access path. Operators must set `JARVIS_HOST` explicitly in production. |
 | Low | 2 | FALSE POSITIVE | Bandit B105: `"bearer"` token type string at `src/jarvis/auth/__init__.py:135` (standard OAuth 2.0 token type, not a password); `dev-secret-change-me-in-production` comparison at `src/jarvis/core/config.py:68` (production fail-closed validation, not a secret) |
 
 **Total issues by severity (Bandit):** Undefined: 0, Low: 2 (False Positives), Medium: 0, High: 0  
