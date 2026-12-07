@@ -35,8 +35,9 @@ class Settings(BaseSettings):
 
     # --- Server ------------------------------------------------------------
     host: str = Field(
-        default="0.0.0.0",
-        description="Bind host (use 0.0.0.0 for WSL2/cross-VM access)",
+        default="127.0.0.1",
+        description="Bind host. Defaults to loopback-only (secure by default). "
+        "Set JARVIS_HOST=0.0.0.0 for WSL2/cross-VM or reverse-proxy deployments.",
     )
     port: int = Field(default=8000, description="Bind port")
     workers: int = Field(default=1, description="Number of worker processes")
