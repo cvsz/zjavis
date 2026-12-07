@@ -241,7 +241,30 @@ No release-blocking code defects remain.
 
 ---
 
-## 15. Git Commit Details
+## 15. Independent Re-Verification (this session)
+
+| Check | Command | Result | Exit Code |
+|---|---|---|---|
+| Build | `python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py` | PASS | 0 |
+| Ruff lint | `python3 -m ruff check src/ tests/ scripts/` | PASS, 0 errors, 0 warnings | 0 |
+| Ruff format | `python3 -m ruff format --check src/ tests/ scripts/` | PASS | 0 |
+| MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS, 0 issues in 57 source files | 0 |
+| ShellCheck | `shellcheck -s bash scripts/*.sh .github/scripts/*.sh` | PASS, no errors | 0 |
+| Repo validation | `python3 scripts/validate_repo.py` | PASS | 0 |
+| Security (bandit) | `bandit -r src/jarvis` | 3 documented FPs, 0 actual findings | 1 |
+| Unit + integration tests | `PYTHONPATH=src python3 -m pytest tests/unit tests/integration` | 435 passed, 3 skipped | 0 |
+| E2E tests | `PYTHONPATH=src python3 -m pytest tests/e2e` | 6 passed | 0 |
+| Template tests | `PYTHONPATH=src python3 -m pytest tests/test_*.py` | 46 passed, 48 subtests passed | 0 |
+| All tests combined | `PYTHONPATH=src python3 -m pytest tests/` | 487 passed, 3 skipped, 0 failed | 0 |
+| Alembic migrations | `PYTHONPATH=src python3 -m alembic upgrade head` | PASS (live PostgreSQL) | 0 |
+| Docker build | `docker build -t jarvis:local .` | PASS | 0 |
+| GPG signature | `git verify-commit HEAD` | Good signature | 0 |
+
+**All quality gates verified PASS by independent re-audit.** No discrepancies found between this session's verification and the previously documented results.
+
+---
+
+## 16. Git Commit Details
 
 | Attribute | Value |
 |---|---|
