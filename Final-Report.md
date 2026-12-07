@@ -214,7 +214,7 @@ weakened. Zero critical/high findings.
   Result: 435 passed, 3 skipped. Exit code: 0.
 9.2 Full test suite (`PYTHONPATH=src python3 -m pytest tests/ -q`):
   Result: **487 passed, 8 skipped, 48 subtests passed**. Exit code: 0.
-  Duration: 449.71s.
+  Duration: 451.55s.
 
 9.2 Static analysis:
   - py_compile (`python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py
@@ -317,8 +317,10 @@ Signed commits are enforced (commit.gpgsign=true, key
 16. PULL REQUEST URL
 ================================================================================
 
-To be created: PR from improvement branch to `main`, creator account `cvsz`.
-URL recorded after `gh pr create`.
+PR #326 created: https://github.com/cvsz/zjavis/pull/326
+Creator account: `cvsz` (active, GPG signing key `46ABBD40...`, `commit.gpgsign=true`)
+Source branch: `codex/enterprise-final-doc-sync-pr326` → target: `main`
+Source commit: `64f67ba` (GPG Good signature verified)
 
 ================================================================================
 17. INDEPENDENT REVIEW
