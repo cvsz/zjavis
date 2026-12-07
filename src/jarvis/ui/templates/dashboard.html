@@ -203,7 +203,7 @@ async function loadApprovals() {
       const short = (a.task_id || '').length > 8 ? (a.task_id || '').slice(0, 8) + '…' : (a.task_id || '—');
       html += `<tr><td class="mono">${escapeHtml(short)}</td>${badge(a.state)}<td class="mono">${escapeHtml(a.expires_at || '—')}</td><td class="actions">`;
       if (a.state === 'pending') {
-        html += `<button class="btn" onclick="decideApproval('${escapeHtml(a.id)}','granted')">Approve</button> <button class="btn danger" onclick="decideApproval('${escapeHtml(a.id)}','denied')">Deny</button>`;
+        html += `<button class="btn" onclick="decideApproval('${escapeHtml(a.id)}','grant')">Approve</button> <button class="btn danger" onclick="decideApproval('${escapeHtml(a.id)}','deny')">Deny</button>`;
       }
       html += '</td></tr>';
     }

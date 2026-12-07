@@ -260,7 +260,7 @@ class JarvisClient:
             payload["risk_classification"] = risk_classification
         if agent_id is not None:
             payload["agent_id"] = agent_id
-        resp = self._client.patch(
+        resp = self._client.put(
             f"/api/v1/tasks/{task_id}", json=payload, headers=self._headers()
         )
         return cast(dict[str, Any], self._handle_response(resp))
@@ -334,7 +334,7 @@ class JarvisClient:
             payload["description"] = description
         if is_active is not None:
             payload["is_active"] = is_active
-        resp = self._client.patch(
+        resp = self._client.put(
             f"/api/v1/agents/{agent_id}", json=payload, headers=self._headers()
         )
         return cast(dict[str, Any], self._handle_response(resp))

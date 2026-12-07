@@ -159,6 +159,34 @@ async def list_conversations(
     ]
 
 
+@router.get("/{conversation_id}", response_model=ConversationResponse)
+async def get_conversation(
+    conversation_id: UUID,
+    session: AsyncSession = Depends(get_session),  # noqa: B008
+    authorization: str | None = Header(default=None, alias="Authorization"),
+) -> ConversationResponse:
+    """Get a single conversation by ID."""
+    user = await get_current_user(session, authorization)
+    tenant = await get_or_create_user_tenant(session, user)
+    result = await session.execute(
+        select(Conversation).where(
+            Conversation.id == conversation_id,
+            Conversation.user_id == user.id,
+            Conversation.tenant_id == tenant.id,
+        )
+    )
+    conversation = result.scalar_one_or_none()
+    if conversation is None:
+        raise NotFoundError(f"Conversation not found: {conversation_id}")
+    return ConversationResponse(
+        id=str(conversation.id),
+        tenant_id=str(conversation.tenant_id),
+        user_id=str(conversation.user_id),
+        title=conversation.title,
+        is_archived=conversation.is_archived,
+    )
+
+
 @router.post(
     "/{conversation_id}/messages",
     response_model=MessageResponse,
