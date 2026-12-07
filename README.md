@@ -368,6 +368,13 @@ alembic upgrade head
 # Run the application
 PYTHONPATH=src python3 -m jarvis
 
+> **WSL2 / Windows 11 access:** The default `JARVIS_HOST=0.0.0.0` binds to all
+> interfaces, so the API is reachable from Windows 11 through WSL2 Ubuntu 26.04
+> at `http://<wsl2-ip>:8000` (e.g. `http://172.20.x.x:8000`). Get the WSL2 IP
+> with `ip addr show eth0` inside Ubuntu, or `wsl --ipconfig` from PowerShell.
+> Do not use `127.0.0.1` — it only binds to the loopback interface inside the
+> WSL2 VM and is not reachable from Windows.
+
 # Or with Docker Compose
 docker-compose up --build
 
