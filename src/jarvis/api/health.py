@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from jarvis.core.config import settings
 from jarvis.core.logging import get_logger
 from jarvis.db import get_session
 
@@ -68,3 +69,27 @@ async def ready(
         )
 
     return {"status": "ready", "service": "jarvis", "checks": checks}
+
+
+@router.get("/settings", summary="Get non-sensitive application settings")
+async def app_settings() -> dict[str, Any]:
+    """Return non-sensitive application settings for the frontend.
+
+    Excludes secrets (app_secret, database_url, API keys, tokens, etc.).
+    Only feature flags and safe configuration values are exposed.
+    """
+    return {
+        "app_env": settings.app_env,
+        "debug": settings.debug,
+        "log_level": settings.log_level,
+        "host": settings.host,
+        "port": settings.port,
+        "voice_enabled": settings.voice_enabled,
+        "vision_enabled": settings.vision_enabled,
+        "agent_runtime_enabled": settings.agent_runtime_enabled,
+        "smart_environment_enabled": settings.smart_environment_enabled,
+        "model_gateway_enabled": settings.model_gateway_enabled,
+        "cloud_fallback_enabled": settings.cloud_fallback_enabled,
+        "model_gateway_budget_enabled": settings.model_gateway_budget_enabled,
+        "tracing_enabled": settings.tracing_enabled,
+    }

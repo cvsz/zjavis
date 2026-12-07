@@ -103,6 +103,42 @@
         <div class="empty">Loading memory…</div>
       </div>
     </div>
+    <div class="panel">
+      <h2>Conversations</h2>
+      <div class="body" id="conversationPanel" style="min-height:140px">
+        <div class="empty">Loading conversations…</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Audit Events</h2>
+      <div class="body" id="auditPanel" style="min-height:140px">
+        <div class="empty">Loading audit events…</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Voice (STT/TTS)</h2>
+      <div class="body" id="voicePanel" style="min-height:140px">
+        <div class="empty">Loading voice status…</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Vision</h2>
+      <div class="body" id="visionPanel" style="min-height:140px">
+        <div class="empty">Loading vision status…</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Smart Environment</h2>
+      <div class="body" id="smartEnvPanel" style="min-height:140px">
+        <div class="empty">Loading smart env status…</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Settings</h2>
+      <div class="body" id="settingsPanel" style="min-height:140px">
+        <div class="empty">Loading settings…</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -229,6 +265,90 @@ async function loadMemory() {
   } catch (e) { panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>'; }
 }
 
+async function loadConversations() {
+  const panel = document.getElementById('conversationPanel');
+  try {
+    const items = await json('/conversations?limit=10');
+    if (!items.length) { panel.innerHTML = '<div class="empty">No conversations.</div>'; return; }
+    let html = '<table><thead><tr><th>ID</th><th>Title</th><th>Archived</th></tr></thead><tbody>';
+    for (const c of items) {
+      const short = c.id.length > 8 ? c.id.slice(0, 8) + '…' : c.id;
+      html += `<tr><td class="mono">${escapeHtml(short)}</td><td>${escapeHtml(c.title || '—')}</td><td>${c.is_archived ? 'yes' : 'no'}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    panel.innerHTML = html;
+  } catch (e) { panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>'; }
+}
+
+async function loadAudit() {
+  const panel = document.getElementById('auditPanel');
+  try {
+    const items = await json('/audit/events?limit=10');
+    if (!items.length) { panel.innerHTML = '<div class="empty">No audit events.</div>'; return; }
+    let html = '<table><thead><tr><th>ID</th><th>Event</th><th>Category</th><th>Outcome</th></tr></thead><tbody>';
+    for (const e of items) {
+      const short = e.id.length > 8 ? e.id.slice(0, 8) + '…' : e.id;
+      html += `<tr><td class="mono">${escapeHtml(short)}</td><td>${escapeHtml(e.event_type)}</td><td>${escapeHtml(e.event_category)}</td><td>${escapeHtml(e.outcome)}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    panel.innerHTML = html;
+  } catch (e) { panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>'; }
+}
+
+async function loadVoiceStatus() {
+  const panel = document.getElementById('voicePanel');
+  try {
+    const s = await json('/settings');
+    const voiceEnabled = s.voice_enabled ?? false;
+    panel.innerHTML = `
+      <div class="row"><span class="pill"><span class="dot ${voiceEnabled ? 'up' : 'down'}"></span><span>${voiceEnabled ? 'Enabled' : 'Disabled'}</span></span></div>
+      <div class="mono" style="font-size:0.8rem">STT/TTS via voice_enabled flag. Set JARVIS_VOICE_ENABLED=true to enable.</div>
+    `;
+  } catch (e) {
+    panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+async function loadVisionStatus() {
+  const panel = document.getElementById('visionPanel');
+  try {
+    const s = await json('/settings');
+    const visionEnabled = s.vision_enabled ?? false;
+    panel.innerHTML = `
+      <div class="row"><span class="pill"><span class="dot ${visionEnabled ? 'up' : 'down'}"></span><span>${visionEnabled ? 'Enabled' : 'Disabled'}</span></span></div>
+      <div class="mono" style="font-size:0.8rem">Image understanding via vision_enabled flag. Set JARVIS_VISION_ENABLED=true to enable.</div>
+    `;
+  } catch (e) {
+    panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+async function loadSmartEnvStatus() {
+  const panel = document.getElementById('smartEnvPanel');
+  try {
+    const devices = await json('/smart-environment/devices');
+    if (!devices || !devices.devices || devices.devices.length === 0) {
+      panel.innerHTML = '<div class="empty">No smart environment devices.</div>';
+      return;
+    }
+    let html = '<table><thead><tr><th>ID</th><th>State</th></tr></thead><tbody>';
+    for (const d of devices.devices) {
+      html += `<tr><td class="mono">${escapeHtml(d.id || '—')}</td><td class="mono">${escapeHtml(JSON.stringify(d.state || {}))}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    panel.innerHTML = html;
+  } catch (e) { panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>'; }
+}
+
+async function loadSettings() {
+  const panel = document.getElementById('settingsPanel');
+  try {
+    const s = await json('/settings');
+    const rows = Object.entries(s).map(([k, v]) => `<tr><td class="mono">${escapeHtml(k)}</td><td class="mono">${escapeHtml(String(v))}</td></tr>`).join('');
+    panel.innerHTML = '<table><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  } catch (e) { panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>'; }
+}
+
 async function openTask(taskId) {
   const task = await json('/tasks/' + encodeURIComponent(taskId));
   const details = JSON.stringify(task, null, 2);
@@ -253,7 +373,13 @@ async function init() {
   loadAgents();
   loadApprovals();
   loadMemory();
-  setInterval(() => { loadHealth(); loadTasks(); loadApprovals(); loadMemory(); }, 30000);
+  loadConversations();
+  loadAudit();
+  loadVoiceStatus();
+  loadVisionStatus();
+  loadSmartEnvStatus();
+  loadSettings();
+  setInterval(() => { loadHealth(); loadTasks(); loadApprovals(); loadMemory(); loadConversations(); loadAudit(); }, 30000);
 }
 
 document.getElementById('signoutBtn').addEventListener('click', () => {
