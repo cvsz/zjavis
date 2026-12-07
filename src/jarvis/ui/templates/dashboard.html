@@ -136,7 +136,9 @@ function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp
 
 async function loadHealth() {
   try {
-    const data = await json('/health');
+    const res = await fetch('/health');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
     document.getElementById('healthDot').className = 'dot up';
     document.getElementById('healthLabel').textContent = 'API alive';
     document.getElementById('healthDetail').textContent = JSON.stringify(data);

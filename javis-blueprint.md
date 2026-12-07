@@ -1835,7 +1835,7 @@ Key settings:
 |---|---|---|---|
 | `JARVIS_APP_ENV` | `development` | No | Deployment environment |
 | `JARVIS_LOG_LEVEL` | `info` | No | Log level |
-| `JARVIS_HOST` | `127.0.0.1` | No | Bind host |
+| `JARVIS_HOST` | `0.0.0.0` | No | Bind host |
 | `JARVIS_PORT` | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | `false` | No | Debug mode |
 | `JARVIS_DATABASE_URL` | `postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis` | No | PostgreSQL connection URL |
@@ -2132,7 +2132,7 @@ Branch protection requires:
 
 JARVIS_APP_ENV=development
 JARVIS_LOG_LEVEL=debug
-JARVIS_HOST=127.0.0.1
+JARVIS_HOST=0.0.0.0
 JARVIS_PORT=8000
 JARVIS_DEBUG=false
 
@@ -2169,7 +2169,7 @@ JARVIS_SMART_ENVIRONMENT_ENABLED=false
 |---|---|---|---|---|
 | `JARVIS_APP_ENV` | string | `development` | No | Deployment environment |
 | `JARVIS_LOG_LEVEL` | string | `info` | No | Log level |
-| `JARVIS_HOST` | string | `127.0.0.1` | No | Bind host |
+| `JARVIS_HOST` | string | `0.0.0.0` | No | Bind host |
 | `JARVIS_PORT` | int | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | bool | `false` | No | Debug mode |
 | `JARVIS_DATABASE_URL` | string | `postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis` | No | DB connection |

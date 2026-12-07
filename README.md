@@ -304,7 +304,7 @@ Report security vulnerabilities through [GitHub private vulnerability reporting]
 |----------|------|---------|----------|-------------|
 | `JARVIS_APP_ENV` | string | `development` | No | Deployment environment |
 | `JARVIS_LOG_LEVEL` | string | `info` | No | Log level |
-| `JARVIS_HOST` | string | `127.0.0.1` | No | Bind host |
+| `JARVIS_HOST` | string | `0.0.0.0` | No | Bind host |
 | `JARVIS_PORT` | int | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | bool | `false` | No | Debug mode |
 | `JARVIS_WORKERS` | int | `1` | No | Number of worker processes |
