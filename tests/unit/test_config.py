@@ -23,7 +23,7 @@ def test_default_settings() -> None:
         assert s.app_env == "development"
         assert s.debug is False
         assert s.log_level == "info"
-        assert s.host == "127.0.0.1"
+        assert s.host == "0.0.0.0"
         assert s.port == 8000
         assert s.workers == 1
         assert s.database_pool_size == 10
