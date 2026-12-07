@@ -43,7 +43,7 @@ This PR was NOT created, reviewed, or merged by this session. Zero open PRs rema
 | Base branch | `main` |
 | Base HEAD | `bea1441` (post-PR-#310) |
 | Improvement branch | `codex/enterprise-final-report-sync-310` |
-| Commit SHA | TBD — filled after `git commit -S` |
+| Commit SHA | `db32dd5f528c34e2035d5e71524df38506bd96d4` |
 | Merge commit SHA | TBD — filled after PR merge |
 | Commit signature | GPG Good signature (key `46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7`) |
 | PR | TBD — https://github.com/cvsz/zjavis/pull/311 (predicted) |
@@ -245,7 +245,7 @@ No release-blocking code defects remain.
 
 | Attribute | Value |
 |---|---|
-| Commit SHA | TBD — filled after `git commit -S` |
+| Commit SHA | `db32dd5f528c34e2035d5e71524df38506bd96d4` |
 | Author | `cvsz <cvsz@core>` |
 | GPG signature | Good signature, key `46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7` |
 | Files changed | 1 (`Final-Report.md`) |
