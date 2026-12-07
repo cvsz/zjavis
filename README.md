@@ -347,6 +347,22 @@ Copy `.env.example` to `.env` and customize for local development. Never commit 
 - Redis 7+ (optional, for caching)
 - Docker & Docker Compose (optional, for containerized deployment)
 
+### Windows 11 + WSL2 Setup
+
+If you are running Windows 11 with WSL2 Ubuntu 26.04, see the dedicated
+installation guide:
+
+- [`docs/windows-wsl2-install.md`](docs/windows-wsl2-install.md) — full
+  step-by-step guide for Windows 11 + WSL2
+- [`scripts/setup-windows.ps1`](scripts/setup-windows.ps1) — Windows host
+  setup (run as Administrator)
+- [`scripts/setup-wsl2.sh`](scripts/setup-wsl2.sh) — WSL2 Ubuntu setup
+  (run inside Ubuntu)
+
+JARVIS binds to `0.0.0.0` by default so the API is reachable from Windows 11
+through WSL2 at `http://<wsl2-ip>:8000`.
+
+
 ### Local Development
 
 ```bash
