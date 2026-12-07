@@ -34,7 +34,10 @@ class Settings(BaseSettings):
     log_level: str = Field(default="info", description="Log level")
 
     # --- Server ------------------------------------------------------------
-    host: str = Field(default="127.0.0.1", description="Bind host")
+    host: str = Field(
+        default="0.0.0.0",
+        description="Bind host (use 0.0.0.0 for WSL2/cross-VM access)",
+    )
     port: int = Field(default=8000, description="Bind port")
     workers: int = Field(default=1, description="Number of worker processes")
 
