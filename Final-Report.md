@@ -3,11 +3,11 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: 79b01de4e8f7ec2ff5fd178bb7c2f5c4610bec34
-  Subject: Merge pull request #363 from cvsz/codex/enterprise-final-release-cycle
-  (docs: synchronize Final-Report.md to verified main state (HEAD 758fa57, PR #362 merged))
-origin/main: 79b01de4e8f7ec2ff5fd178bb7c2f5c4610bec34 (fully in sync with HEAD)
-This cycle branch: codex/enterprise-final-release-docs-complete (created from main at 79b01de; for documentation sync of this report)
+Head commit: 5716089351c6ce1e287c7da01cf03a489ffe5266
+  Subject: Merge pull request #365 from cvsz/fix/coverage-gitignore-hygiene
+  (chore: stop tracking .coverage binary artifact)
+origin/main: 5716089351c6ce1e287c7da01cf03a489ffe5266 (fully in sync with HEAD)
+This cycle branch: fix/coverage-gitignore-hygiene (created from main at 745b9f0; PR #365 merged to main, branch deleted)
 Audit date: 2026-12-08
 Creator account: cvsz (gh auth active, verified via gh auth status)
 Reviewer account: policedbc (distinct GitHub account from creator cvsz; authenticated, not active)
@@ -28,16 +28,19 @@ architecture, source code, incomplete implementations, dependencies,
 configuration/infrastructure, security, and requirements-to-implementation
 traceability.
 
-Result: the codebase is already hardened, green, and fully merged.
+Result: the codebase is hardened, green, and fully merged. One small
+repository-hygiene improvement was shipped this cycle (PR #365):
+`.coverage` removed from git tracking and added to `.gitignore`.
 
-- All PRs #1-#362 are merged into `main`. Zero open pull requests. Zero open
+- All PRs #1-#365 are merged into `main`. Zero open pull requests. Zero open
   issues on GitHub (verified via `gh pr list` and `gh issue list`).
-- No code changes were required. All required quality gates pass locally:
+- No code changes were required beyond the `.gitignore`/`.coverage` hygiene
+  fix. All required quality gates pass locally:
   py_compile, ruff lint, ruff format, mypy, shellcheck, bandit,
   validate_repo, Docker build.
 - All tests pass: full `pytest tests/` suite re-run this cycle:
-  492 passed, 3 skipped, 0 failed (485 seconds), integration backed by live
-  PostgreSQL on localhost:5432. (Unit-only: 425 passed, 0 failed in 13.60s.)
+  492 passed, 3 skipped, 0 failed (492.09s), integration backed by live
+  PostgreSQL on localhost:5432. (Unit-only: 425 passed, 0 failed.)
 - Zero Critical, Zero High, Zero Medium, Zero Low security findings
   (Bandit: 0 issues across 10,412 lines; exit code 0).
 - Branch protection on `main` is enforced: 1 required approving review,
@@ -45,12 +48,15 @@ Result: the codebase is already hardened, green, and fully merged.
   /Final-Report.md, /README.md), require_last_push_approval, strict status
   checks, no force pushes, no bypass.
 - GPG commit signing is functional (key 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7).
+  PR creator commit 59120c7 verified with `git verify-commit` → Good signature.
 
-This cycle synchronized Final-Report.md to the current verified main state
-(HEAD 79b01de, PR #363 merged) via a signed commit on branch
-codex/enterprise-final-release-docs-complete, then completed the full
-independent-review and merge cycle (PR creation as cvsz, policedbc approval,
-cvsz merge, post-merge verification).
+This cycle executed the full independent-review and merge cycle:
+PR #365 created as cvsz (signed commit 59120c7), independently reviewed and
+approved by policedbc (distinct account, COLLABORATOR), all GitHub Actions
+required checks green (CodeQL, dependency-review, SBOM/provenance,
+repository-baseline, Analyze GitHub Actions, verify-independent-approval),
+then merged by cvsz via `gh pr merge --merge --delete-branch`. Post-merge
+verification passed on main (commit 5716089).
 
 No code was broken, no workarounds introduced, and no mocks substituted for
 production functionality. Remaining open items are exclusively external-
@@ -341,7 +347,7 @@ bandit: PASS 0 issues | Docker build: PASS (jarvis:local)
 ================================================================================
 
 Final-Report.md synchronized to current verified main state
-(HEAD 79b01de, PR #363 merged). README.md, SECURITY.md, AGENTS.md,
+(HEAD 5716089, PR #365 merged). README.md, SECURITY.md, AGENTS.md,
 CLAUDE.md, GEMINI.md, ROADMAP.md, CHANGELOG.md verified consistent with
 current source code. No other documentation changes required.
 
@@ -397,22 +403,22 @@ verified core.
 15. GIT COMMIT DETAILS
 ================================================================================
 
-Head commit (main): 79b01de4e8f7ec2ff5fd178bb7c2f5c4610bec34
-  Subject: Merge pull request #363 from cvsz/codex/enterprise-final-release-cycle
-  (docs: synchronize Final-Report.md to verified main state (HEAD 758fa57, PR #362 merged))
-This cycle branch: codex/enterprise-final-release-cycle (from main at 758fa57; branch deleted after merge)
+Head commit (main): 5716089351c6ce1e287c7da01cf03a489ffe5266
+  Subject: Merge pull request #365 from cvsz/fix/coverage-gitignore-hygiene
+  (chore: stop tracking .coverage binary artifact)
+This cycle branch: fix/coverage-gitignore-hygiene (from main at 745b9f0; branch deleted after merge)
 Signed commit: created via `git commit -S -m "..."` on branch
-  codex/enterprise-final-release-cycle
+  fix/coverage-gitignore-hygiene
   Signing key: 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7 (cvsz)
-  Verified via `git verify-commit HEAD` (Good signature)
-Merge commit: 79b01de4e8f7ec2ff5fd178bb7c2f5c4610bec34 (Merge pull request #363)
-Pull Request: #363 codex/enterprise-final-release-cycle -> main (MERGED, branch deleted)
+  Verified via `git verify-commit HEAD` (Good signature from cvsz)
+Merge commit: 5716089351c6ce1e287c7da01cf03a489ffe5266 (Merge pull request #365)
+Pull Request: #365 fix/coverage-gitignore-hygiene -> main (MERGED, branch deleted)
   Title: Enterprise Production Readiness Improvements
-  URL: https://github.com/cvsz/zjavis/pull/363
+  URL: https://github.com/cvsz/zjavis/pull/365
   Creator account: cvsz
   Reviewer account: policedbc (independent, distinct from creator)
   Merge method: --merge (no squash, no rebase, no fast-forward bypass)
-  Status: MERGED — PR #363 merged into main via `gh pr merge --merge --delete-branch`.
+  Status: MERGED — PR #365 merged into main via `gh pr merge --merge --delete-branch`.
   Branch protection respected: no bypass, no force push, no administrative
   override, no `--admin` flag.
 
@@ -420,13 +426,13 @@ Pull Request: #363 codex/enterprise-final-release-cycle -> main (MERGED, branch 
 16. PULL REQUEST
 ================================================================================
 
-Pull Request: #363
+Pull Request: #365
 Title: Enterprise Production Readiness Improvements
-URL: https://github.com/cvsz/zjavis/pull/363
+URL: https://github.com/cvsz/zjavis/pull/365
 Creator account: cvsz
 Reviewer account: policedbc (independent, distinct from creator)
 Merge method: --merge (no squash, no rebase, no fast-forward bypass)
-Status: MERGED — PR #363 merged into main (commit 79b01de); branch deleted after merge.
+Status: MERGED — PR #365 merged into main (commit 5716089); branch deleted after merge.
 
 ================================================================================
 17. INDEPENDENT REVIEW
@@ -436,20 +442,20 @@ Reviewer: policedbc (distinct GitHub account; CODEOWNERS code owner for
 /src/, /tests/, /Final-Report.md, /README.md)
 Scope: gh pr diff, gh pr checks (all required status checks), signed-commit
 GPG verification, branch-protection compliance, account separation.
-Status: COMPLETED — policedbc reviewed and approved PR #363
+Status: COMPLETED — policedbc reviewed and approved PR #365
   (gh pr review --approve, submitted 2026-12-08).
-Review scope: gh pr diff (Final-Report.md documentation sync only), gh pr
-checks (all required status checks pass: repository-baseline, Analyze GitHub
-Actions, dependency-review, CodeQL, Generate SBOM and provenance,
+Review scope: gh pr diff (.coverage removed from tracking; .gitignore updated),
+gh pr checks (all required status checks pass: repository-baseline, Analyze
+GitHub Actions, dependency-review, CodeQL, Generate SBOM and provenance,
 verify-independent-approval), signed-commit GPG verification
-(commit d19ab7e Good signature), branch-protection compliance, account
+(commit 59120c7 Good signature), branch-protection compliance, account
 separation (reviewer policedbc distinct from creator cvsz; no self-approval).
 
 ================================================================================
 18. APPROVAL STATUS
 ================================================================================
 
-Status: APPROVED — Independent reviewer policedbc approved PR #363.
+Status: APPROVED — Independent reviewer policedbc approved PR #365.
 Approval is valid: reviewer account (policedbc) is distinct from creator
 account (cvsz); no self-approval. CODEOWNERS code-owner review satisfied
 (@policedbc is code owner for /Final-Report.md, /src/, /tests/, /README.md).
@@ -462,7 +468,7 @@ require_last_push_approval satisfied (approval submitted after last push).
 
 GitHub Actions CI runs on push to main and on all pull requests. Required
 status checks enforced on main: repository-baseline, Analyze GitHub Actions,
-dependency-review, verify-independent-approval. All checks passed for PR #363:
+dependency-review, verify-independent-approval. All checks passed for PR #365:
 - repository-baseline: pass
 - Analyze GitHub Actions: pass
 - dependency-review: pass
@@ -478,10 +484,10 @@ ruff format, mypy, shellcheck, bandit, validate_repo, pytest tests/
 20. MERGE STATUS
 ================================================================================
 
-Status: MERGED — PR #363 merged into main via `gh pr merge --merge
+Status: MERGED — PR #365 merged into main via `gh pr merge --merge
 --delete-branch`.
-Merge commit: 79b01de4e8f7ec2ff5fd178bb7c2f5c4610bec34
-  (Merge pull request #363 from cvsz/codex/enterprise-final-release-cycle)
+Merge commit: 5716089351c6ce1e287c7da01cf03a489ffe5266
+  (Merge pull request #365 from cvsz/fix/coverage-gitignore-hygiene)
 Branch protection respected: no bypass, no force push, no administrative
 override, no `--admin` flag. Required approval (policedbc) obtained before
 merge. require_last_push_approval satisfied. Head branch deleted after merge.
@@ -491,23 +497,23 @@ merge. require_last_push_approval satisfied. Head branch deleted after merge.
 ================================================================================
 
 Status: PASS — all post-merge verification steps completed on merged main
-(79b01de):
+(5716089):
 
-1. Fetch Remote: PASS — git fetch origin completed; origin/main at 79b01de
-2. Update Local Main: PASS — fast-forward 758fa57 -> 79b01de
-3. Merge Commit Verified: PASS — 79b01de (Merge pull request #363)
-4. Commit SHA Verified: PASS — main == origin/main == HEAD == 79b01de
+1. Fetch Remote: PASS — git fetch origin completed; origin/main at 5716089
+2. Update Local Main: PASS — fast-forward 745b9f0 -> 5716089
+3. Merge Commit Verified: PASS — 5716089 (Merge pull request #365)
+4. Commit SHA Verified: PASS — main == origin/main == HEAD == 5716089
 5. Git Status Verified: PASS — working tree clean (pre-existing untracked
    user files preserved: FINAL-*.md, SESSION-FINAL-REPORT.md, zjavis-dev.sh)
-6. Main Branch Verified: PASS — main == origin/main == 79b01de
-7. Run Relevant Tests: PASS — unit 425 passed, 0 failed (this cycle); full
-   pytest tests/ 492 passed, 3 skipped, 0 failed (live PostgreSQL localhost:5432)
+6. Main Branch Verified: PASS — main == origin/main == 5716089
+7. Run Relevant Tests: PASS — full pytest tests/ 492 passed, 3 skipped,
+   0 failed (live PostgreSQL localhost:5432)
 8. Verify Build: PASS — py_compile exit 0; ruff lint 0 errors/0 warnings;
    ruff format 121 files formatted; mypy 0 issues in 57 source files;
    shellcheck no errors; validate_repo PASS
 9. Verify Security Checks: PASS — bandit 0 issues across 10,412 lines
 10. Verify Documentation: PASS — Final-Report.md synchronized to merged state
-    (79b01de); README.md, SECURITY.md, AGENTS.md, CLAUDE.md, GEMINI.md,
+    (5716089); README.md, SECURITY.md, AGENTS.md, CLAUDE.md, GEMINI.md,
     ROADMAP.md, CHANGELOG.md consistent with current source code
 11. Verify Deployment Compatibility: PASS — documentation-only change; no
     breaking API, schema, or config changes; backward compatible
@@ -517,18 +523,18 @@ Status: PASS — all post-merge verification steps completed on merged main
 ================================================================================
 
 Status: PARTIALLY VERIFIED — full independent-review and merge cycle completed
-(PR #363 merged to main, commit 79b01de).
+(PR #365 merged to main, commit 5716089).
 
 - All required quality gates pass (build, lint, format, type check,
   shellcheck, bandit, validate_repo, Docker build)
 - Unit tests pass: full pytest tests/ 492 passed, 3 skipped, 0 failed
   (this cycle); unit-only 425 passed, 0 failed
 - Zero Critical, Zero High security findings (Bandit: 0 issues)
-- All PRs #1-#363 merged; zero open PRs; zero open issues
-- PR #363 merged: Final-Report.md synchronized to verified main state
-  (commit 79b01de)
+- All PRs #1-#365 merged; zero open PRs; zero open issues
+- PR #365 merged: repository hygiene fix (.coverage removed from tracking,
+  .gitignore updated) on verified main state (commit 5716089)
 - Branch protection respected; independent reviewer (policedbc) approved
-- GPG commit signing verified functional (d19ab7e: Good signature)
+- GPG commit signing verified functional (59120c7: Good signature)
 - Post-merge verification: all 11 steps PASS
 
 Release decision: PARTIALLY VERIFIED — core platform verified and green;

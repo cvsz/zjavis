@@ -28,6 +28,7 @@ The format follows Keep a Changelog conventions; generated projects should adopt
 - Expanded CODEOWNERS coverage for repository policy, AI, ECC, skills, components, and plugin manifests.
 - Clarified that release-note configuration is not an artifact-publishing workflow.
 - Documented branch/security administration as an explicit evidence gate rather than a documentation-only checklist.
+- Stopped tracking the `.coverage` binary test artifact and added it to `.gitignore` (PR #365, commit 59120c7); file retained on disk, only git tracking removed.
 
 ### Fixed
 
