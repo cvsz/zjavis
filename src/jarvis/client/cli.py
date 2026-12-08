@@ -284,6 +284,62 @@ def cmd_approvals_deny(args: argparse.Namespace, client: JarvisClient) -> int:
     return 0
 
 
+def cmd_voice_speech_to_text(args: argparse.Namespace, client: JarvisClient) -> int:
+    try:
+        import base64
+
+        with open(args.audio_file, "rb") as f:
+            audio_b64 = base64.b64encode(f.read()).decode("ascii")
+        data = client.speech_to_text(audio_b64=audio_b64, language=args.language)
+    except JarvisClientError as exc:
+        return _error(str(exc))
+    except OSError as exc:
+        return _error(f"Cannot read audio file: {exc}")
+    _print(data)
+    return 0
+
+
+def cmd_voice_text_to_speech(args: argparse.Namespace, client: JarvisClient) -> int:
+    try:
+        data = client.text_to_speech(
+            text=args.text, voice=args.voice, language=args.language
+        )
+    except JarvisClientError as exc:
+        return _error(str(exc))
+    _print(data)
+    return 0
+
+
+def cmd_vision_describe(args: argparse.Namespace, client: JarvisClient) -> int:
+    try:
+        import base64
+
+        with open(args.image_file, "rb") as f:
+            image_b64 = base64.b64encode(f.read()).decode("ascii")
+        data = client.describe_image(image_b64=image_b64, prompt=args.prompt)
+    except JarvisClientError as exc:
+        return _error(str(exc))
+    except OSError as exc:
+        return _error(f"Cannot read image file: {exc}")
+    _print(data)
+    return 0
+
+
+def cmd_vision_analyze(args: argparse.Namespace, client: JarvisClient) -> int:
+    try:
+        import base64
+
+        with open(args.image_file, "rb") as f:
+            image_b64 = base64.b64encode(f.read()).decode("ascii")
+        data = client.analyze_image(image_b64=image_b64, questions=args.questions)
+    except JarvisClientError as exc:
+        return _error(str(exc))
+    except OSError as exc:
+        return _error(f"Cannot read image file: {exc}")
+    _print(data)
+    return 0
+
+
 # --- argument parser --------------------------------------------------------
 
 
@@ -459,6 +515,37 @@ def build_parser() -> argparse.ArgumentParser:
     _add_token_url(pd)
     pd.add_argument("approval_id")
     pd.set_defaults(_handler=cmd_approvals_deny)
+
+    # voice
+    p = sub.add_parser("voice", help="Voice (STT/TTS) operations")
+    _add_token_url(p)
+    vsub = p.add_subparsers(dest="subcommand", required=True)
+    vs = vsub.add_parser("speech-to-text", help="Convert speech audio to text")
+    _add_token_url(vs)
+    vs.add_argument("audio_file", help="Path to audio file")
+    vs.add_argument("--language", help="Language hint (e.g. en-US)")
+    vs.set_defaults(_handler=cmd_voice_speech_to_text)
+    vt = vsub.add_parser("text-to-speech", help="Convert text to speech audio")
+    _add_token_url(vt)
+    vt.add_argument("text", help="Text to synthesize")
+    vt.add_argument("--voice", help="Voice identifier")
+    vt.add_argument("--language", help="Language hint")
+    vt.set_defaults(_handler=cmd_voice_text_to_speech)
+
+    # vision
+    p = sub.add_parser("vision", help="Vision (image understanding) operations")
+    _add_token_url(p)
+    vsub = p.add_subparsers(dest="subcommand", required=True)
+    vd = vsub.add_parser("describe", help="Describe an image")
+    _add_token_url(vd)
+    vd.add_argument("image_file", help="Path to image file")
+    vd.add_argument("--prompt", help="Analysis prompt")
+    vd.set_defaults(_handler=cmd_vision_describe)
+    va = vsub.add_parser("analyze", help="Answer questions about an image")
+    _add_token_url(va)
+    va.add_argument("image_file", help="Path to image file")
+    va.add_argument("questions", nargs="+", help="Questions to answer")
+    va.set_defaults(_handler=cmd_vision_analyze)
 
     return parser
 
