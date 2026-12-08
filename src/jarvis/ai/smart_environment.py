@@ -127,7 +127,9 @@ class MQTTSmartEnvironmentProvider(SmartEnvironmentProvider):
     def _get_client(self):
         """Get or create the MQTT client instance."""
         try:
-            import paho.mqtt.client as mqtt  # type: ignore[import-untyped]
+            import importlib
+
+            mqtt = importlib.import_module("paho.mqtt.client")
         except ImportError:
             raise ProviderError(
                 "paho-mqtt not installed. Install with: pip install paho-mqtt"
