@@ -1205,134 +1205,37 @@ All 11 steps passed on merged main (commit 78eab9a).
 ================================================================================
 
 Status: COMPLETE — full independent-review and merge cycle executed
-and verified end-to-end for PR #372, PR #373, PR #374, PR #376, PR #384,
-PR #385, PR #386, PR #391, PR #393, and PR #398 (all merged).
-- PR #372 created as cvsz (signed commit daddb60, GPG Good signature verified).
+and verified end-to-end for PR #405, PR #406, and PR #407 (all merged).
+- PR #405 created as cvsz (signed commit 4b6415c, GPG Good signature verified).
 - Independently reviewed and approved by policedbc (distinct account;
   CODEOWNERS code owner for /Final-Report.md, /src/, /tests/, /README.md).
 - All required CI checks passed (CodeQL, dependency-review, repository-baseline,
-  Analyze GitHub Actions, Generate SBOM and provenance).
+  Analyze GitHub Actions, Generate SBOM and provenance, verify-independent-approval).
 - Merged by cvsz via `gh pr merge --merge --delete-branch` (merge commit
-  8f99b62); branch protection respected (no bypass, no force push, no admin
+  7458733); branch protection respected (no bypass, no force push, no admin
   override).
 - Post-merge verification: PASS (all 11 steps; see section 21).
-- Branch deleted after merge; local main up to date with origin/main (8f99b62).
+- Branch deleted after merge; local main up to date with origin/main (7458733).
 
-Latest cycle — PR #398:
-- PR #398 created as cvsz (signed commit 55cb3f917aa6d3cc70bb53ba9867c4ba0476eb87, GPG Good signature verified).
+Latest cycle — PR #406:
+- PR #406 created as cvsz (signed commit 2707b5c, GPG Good signature verified).
 - Independently reviewed and approved by policedbc (distinct account;
   CODEOWNERS code owner for /Final-Report.md, /src/, /tests/, /README.md).
 - All required CI checks passed (CodeQL, dependency-review, repository-baseline,
   Analyze GitHub Actions, Generate SBOM and provenance, verify-independent-approval).
-- Merged via `gh pr merge --merge --delete-branch` (merge commit 01aea37).
+- Merged via `gh pr merge --merge --delete-branch` (merge commit 0da4ab9).
 - Post-merge verification: PASS (all 11 steps).
-- Branch deleted after merge; local main up to date with origin/main (01aea37).
+- Branch deleted after merge; local main up to date with origin/main (0da4ab9).
 
-Latest cycle — PR #393:
-- PR #393 created as cvsz (signed commit 4024e07, GPG Good signature verified).
-- Independently reviewed and approved by policedbc (distinct account;
-  CODEOWNERS code owner for /Final-Report.md, /src/, /tests/, /README.md).
-- All required CI checks passed (CodeQL, dependency-review, repository-baseline,
-  Analyze GitHub Actions, Generate SBOM and provenance).
-- Merged via `gh pr merge --merge --delete-branch` (merge commit 72aafbe).
-- Post-merge verification: PASS (all 11 steps).
-- Branch deleted after merge; local main up to date with origin/main (72aafbe).
-
-Latest cycle — PR #391:
-- PR #391 created as cvsz (signed commit 261eb2b, GPG Good signature verified).
+Latest cycle — PR #407:
+- PR #407 created as cvsz (signed commit 90f9202, GPG Good signature verified).
 - Independently reviewed and approved by policedbc (distinct account;
   CODEOWNERS code owner for /Final-Report.md, /src/, /tests/, /README.md).
 - All required CI checks passed (CodeQL, dependency-review, repository-baseline,
   Analyze GitHub Actions, Generate SBOM and provenance, verify-independent-approval).
-- Merged via `gh pr merge --merge --delete-branch` (merge commit ff55a88).
+- Merged via `gh pr merge --merge --delete-branch` (merge commit 6f1df20).
 - Post-merge verification: PASS (all 11 steps).
-- Branch deleted after merge; local main up to date with origin/main (ff55a88).
-
-Prior cycle — PR #386:
-- PR #386 created as cvsz (signed commit 01e5867, GPG Good signature verified).
-- Independently reviewed and approved by policedbc (distinct account;
-  CODEOWNERS code owner for /Final-Report.md, /src/, /tests/, /README.md).
-- All required CI checks passed (CodeQL, dependency-review, repository-baseline,
-  Analyze GitHub Actions, Generate SBOM and provenance).
-- Merged via `gh pr merge --merge --delete-branch` (merge commit aeefde3).
-- Post-merge verification: PASS (all 11 steps).
-- Branch deleted after merge; local main up to date with origin/main (aeefde3).
-
-Prior cycle — PR #385:
-- PR #385 created as cvsz (signed commit, GPG Good signature verified).
-- Independently reviewed and approved by policedbc (distinct account;
-  CODEOWNERS code owner for /Final-Report.md, /src/, /tests/, /README.md).
-- All required CI checks passed (CodeQL, dependency-review, repository-baseline,
-  Analyze GitHub Actions, Generate SBOM and provenance, verify-independent-approval).
-- Merged via `gh pr merge --merge --delete-branch` (merge commit 3845d5a).
-- Post-merge verification: PASS.
-- Branch deleted after merge; local main up to date with origin/main (3845d5a).
-
-Prior cycle — PR #384:
-- PR #384 created as cvsz (signed commit fbc4e0c, GPG Good signature verified).
-- Independently reviewed and approved by policedbc (distinct account; CODEOWNERS code owner for /Final-Report.md, /src/, /tests/, /README.md).
-- All required CI checks passed (CodeQL, dependency-review, repository-baseline, Analyze GitHub Actions, Generate SBOM and provenance, verify-independent-approval).
-- Merged via `gh pr merge --merge --delete-branch` (merge commit b061761).
-- Post-merge verification: PASS.
-- Branch deleted after merge; local main up to date with origin/main (b061761).
-- PR #376 created as cvsz, independently reviewed and approved by policedbc
-  (distinct account; CODEOWNERS code owner for /Final-Report.md, /src/,
-  /tests/, /README.md).
-- All required CI checks passed (CodeQL, dependency-review, repository-baseline,
-  Analyze GitHub Actions, Generate SBOM and provenance).
-- Merged by cvsz via `gh pr merge --merge --delete-branch` (merge commit
-  e2103a7); branch protection respected (no bypass, no force push, no admin
-  override).
-- Post-merge verification: PASS (all 11 steps; see section 21).
-- Branch deleted after merge; local main up to date with origin/main (e2103a7).
-
-Prior cycle — PR #374:
-- PR #373 created as cvsz (signed commit bd374d0, GPG Good signature verified).
-- Independently reviewed and approved by policedbc.
-- All required CI checks passed (CodeQL, dependency-review, repository-baseline,
-  Analyze GitHub Actions, Generate SBOM and provenance).
-- Merged via `gh pr merge --merge --delete-branch` (merge commit 5862240).
-- Post-merge verification: PASS.
-- PR #371 created as cvsz (signed commit 099610c, GPG Good signature verified).
-- Independently reviewed and approved by policedbc.
-- All required CI checks passed.
-- Merged via `gh pr merge --merge --delete-branch` (merge commit c8654ac).
-- Post-merge verification: PASS.
-
-Prior cycle — PR #370:
-- PR #370 created as cvsz (signed commit c05f42d, GPG Good signature verified).
-- Independently reviewed and approved by policedbc.
-- All required CI checks passed.
-- Merged via `gh pr merge --merge --delete-branch` (merge commit 70f461a).
-- Post-merge verification: PASS.
-
-Prior cycle — PR #368:
-- PR #368 created as cvsz (signed commit 18735b0, GPG Good signature verified).
-- Independently reviewed and approved by policedbc.
-- All required CI checks passed.
-- Merged via `gh pr merge --merge --delete-branch` (merge commit 78eab9a).
-- Post-merge verification: PASS.
-
-Prior cycle — PR #371:
-- PR #371 created as cvsz (signed commit 099610c, GPG Good signature verified).
-- Independently reviewed and approved by policedbc.
-- All required CI checks passed.
-- Merged via `gh pr merge --merge --delete-branch` (merge commit c8654ac).
-- Post-merge verification: PASS.
-
-Prior cycle — PR #370:
-- PR #370 created as cvsz (signed commit c05f42d, GPG Good signature verified).
-- Independently reviewed and approved by policedbc.
-- All required CI checks passed.
-- Merged via `gh pr merge --merge --delete-branch` (merge commit 70f461a).
-- Post-merge verification: PASS.
-
-Prior cycle — PR #368:
-- PR #368 created as cvsz (signed commit 18735b0, GPG Good signature verified).
-- Independently reviewed and approved by policedbc.
-- All required CI checks passed.
-- Merged via `gh pr merge --merge --delete-branch` (merge commit 78eab9a).
-- Post-merge verification: PASS.
+- Branch deleted after merge; local main up to date with origin/main (6f1df20).
 
 Release decision: PARTIAL / CORE-VERIFIED.
 The verified core (Phase 1 Core Platform, Phase 7 Tool & Computer Integration,
