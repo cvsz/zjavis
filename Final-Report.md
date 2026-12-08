@@ -3,13 +3,13 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: aeefde3574a84a3948b7ddfc5b7af6b9593f5f29
-  Subject: Merge pull request #386 from cvsz/codex/enterprise-production-final-sync-20261208-v2
+Head commit: f31f4ebfc610e960cf7a379d0212f26883bb8724
+  Subject: Merge pull request #387 from cvsz/codex/enterprise-production-final-sync-20261208-v2
   (Enterprise Production Readiness Improvements)
-origin/main: aeefde3574a84a3948b7ddfc5b7af6b9593f5f29 (fully in sync with HEAD)
-Latest merged PR: #386 (codex/enterprise-production-final-sync-20261208-v2 -> main) — MERGED
+origin/main: f31f4ebfc610e960cf7a379d0212f26883bb8724 (fully in sync with HEAD)
+Latest merged PR: #387 (codex/enterprise-production-final-sync-20261208-v2 -> main) — MERGED
   Title: Enterprise Production Readiness Improvements
-  URL: https://github.com/cvsz/zjavis/pull/386
+  URL: https://github.com/cvsz/zjavis/pull/387
   Creator account: cvsz
   Reviewer account: policedbc (independent, distinct account) — APPROVED
 Audit date: 2026-12-08
@@ -36,7 +36,7 @@ Result: the codebase is hardened, green, and fully merged. All required
 quality gates pass locally: py_compile, ruff lint, ruff format, mypy,
 shellcheck, bandit, validate_repo, Docker build.
 
-- All PRs #1-#386 are merged into `main`. Zero open pull requests. Zero open
+- All PRs #1-#387 are merged into `main`. Zero open pull requests. Zero open
   issues on GitHub (verified via `gh pr list` and `gh issue list`).
 - No code defects were found during the deep audit.
 - All tests pass: 425 unit + 10 integration + 6 end-to-end + 46 template
@@ -51,7 +51,23 @@ shellcheck, bandit, validate_repo, Docker build.
 - GPG commit signing is functional (key 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7).
   Latest creator commit on PR #375 merge verified with `git verify-commit` → Good signature.
 
-Latest cycle — PR #386:
+Latest cycle — PR #387:
+PR #387 created as cvsz (documentation synchronization — Final-Report.md
+synchronized to verified main state), independently reviewed and approved by
+policedbc (distinct account, COLLABORATOR), all GitHub Actions required checks
+green (CodeQL, dependency-review, SBOM/provenance, repository-baseline,
+Analyze GitHub Actions, verify-independent-approval), then merged by cvsz via
+`gh pr merge --merge --delete-branch`. Post-merge verification passed on main
+(commit f31f4eb).
+
+Commit signing note: PR #387 merge commit f31f4eb was created via GitHub's
+merge operation (signed with RSA key B5690EEEBB952194 — locally unverifiable
+as public key is not in local keyring; pre-existing condition). Source commit
+fb5eaea authored under cvsz's signing key
+46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7 verifies with `git verify-commit`
+→ Good signature.
+
+Prior cycle — PR #386:
 PR #386 created as cvsz (documentation synchronization), independently reviewed
 and approved by policedbc (distinct account, COLLABORATOR), all GitHub Actions
 required checks green (CodeQL, dependency-review, SBOM/provenance,
