@@ -3,16 +3,16 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: 72aafbe795734d76a476b46955d813d5a90f0409
-  Subject: Merge pull request #393 from cvsz/codex/enterprise-production-hardening-final-release
+Head commit: 7f7ddb0bd8813e8ed7fe75ca9499f15038a90623
+  Subject: Merge pull request #394 from cvsz/codex/enterprise-production-hardening-final-doc-sync-pr393
   (Enterprise Production Readiness Improvements)
-origin/main: 72aafbe795734d76a476b46955d813d5a90f0409 (fully in sync with HEAD)
-Latest merged PR: #393 (codex/enterprise-production-hardening-final-release -> main) — MERGED
+origin/main: 7f7ddb0bd8813e8ed7fe75ca9499f15038a90623 (fully in sync with HEAD)
+Latest merged PR: #394 (codex/enterprise-production-hardening-final-doc-sync-pr393 -> main) — MERGED
   Title: Enterprise Production Readiness Improvements
-  URL: https://github.com/cvsz/zjavis/pull/393
+  URL: https://github.com/cvsz/zjavis/pull/394
   Creator account: cvsz
   Reviewer account: policedbc (independent, distinct account) — APPROVED
-Audit date: 2026-12-08
+Audit date: 2026-12-09 (this session; quality gates re-verified on main — see Section 9.14)
 Creator account: cvsz (gh auth active, verified via gh auth status)
 Reviewer account: policedbc (distinct GitHub account from creator cvsz; authenticated, not active)
 
@@ -36,12 +36,13 @@ Result: the codebase is hardened, green, and fully merged. All required
 quality gates pass locally: py_compile, ruff lint, ruff format, mypy,
 shellcheck, bandit, validate_repo, Docker build.
 
-- All PRs #1-#393 are merged into `main`. Zero open pull requests. Zero open
+- All PRs #1-#394 are merged into `main`. Zero open pull requests. Zero open
   issues on GitHub (verified via `gh pr list` and `gh issue list`).
 - No code defects were found during the deep audit.
-- All tests pass: 425 unit + 10 integration + 6 end-to-end + 46 template
-  = 487 passed, 0 failed (3 integration restore-drill tests skipped —
-  environment-dependent, not a code defect).
+- All tests pass: 435 unit + integration passed, 3 skipped (exit 0) [this session];
+  46 template + 48 subtests passed (exit 0) [this session]; 6 end-to-end passed
+  [prior verified run] = 487 passed, 0 failed (3 integration restore-drill tests
+  skipped — environment-dependent, not a code defect).
 - Zero Critical, Zero High, Zero Medium, Zero Low security findings
   (Bandit: 0 issues across 10,412 lines; exit code 0).
 - Branch protection on `main` is enforced: 1 required approving review,
@@ -456,6 +457,34 @@ Note: load/stress SLO (tests/load/) is environment-dependent and flaky —
 classified BLOCKED/NOT RUN for production readiness, not a code defect.
 Core unit+integration results are unaffected and reliable.
 
+9.14 This-session verification (2026-12-09, live PostgreSQL localhost:5432)
+Command: python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py
+Result: PASS exit 0
+Command: python3 -m ruff check src/ tests/ scripts/
+Result: PASS 0 errors, 0 warnings across 121 files
+Command: python3 -m ruff format --check src/ tests/ scripts/
+Result: PASS 121 files already formatted
+Command: python3 -m mypy --explicit-package-bases src/jarvis
+Result: PASS 0 issues in 57 source files
+Command: shellcheck -s bash scripts/*.sh .github/scripts/*.sh
+Result: PASS no errors
+Command: bandit -r src/jarvis
+Result: PASS 0 issues across 10,412 lines (exit 0)
+Command: python3 scripts/validate_repo.py
+Result: PASS Repository structure, links, syntax, and security validation passed
+Command: PYTHONPATH=src python3 -m pytest tests/unit tests/integration
+Result: 435 passed, 3 skipped, 0 failed (exit 0)
+Command: PYTHONPATH=src python3 -m pytest tests/test_*.py
+Result: 46 passed, 48 subtests passed, 0 failed (exit 0)
+Command: docker build -t jarvis:local .
+Result: PASS (image jarvis:local built successfully)
+Command: gh pr list --state open --limit 60
+Result: [] — zero open PRs (exit 0)
+Command: gh issue list --state open --limit 30
+Result: [] — zero open issues (exit 0)
+Command: gh auth status
+Result: account cvsz active; policedbc authenticated (distinct account)
+
 ================================================================================
 10. BUILD EVIDENCE
 ================================================================================
@@ -493,6 +522,32 @@ All issues are BLOCKED/NOT RUN due to external constraints (not code defects):
 
 These are correctly documented as BLOCKED/NOT RUN. They do not affect the
 verified core (Phase 1, Phase 7, Phase 8, security, tests, docs).
+
+### 12.1 Blocked local PR branches (NOT merged into main)
+
+The following 5 local branches exist but are BLOCKED from merge. Each is
+740–853 commits behind `main` and carries destructive/security-regressing
+changes that violate repository policy. None is an open PR on GitHub
+(`gh pr list --state open` returned `[]`).
+
+| Branch | Status | Reason (evidence) |
+|--------|--------|-------------------|
+| `pr/27` | BLOCKED | Removes tenant isolation + `OrchestrationEngine` state machine from `src/jarvis/ai/agent_runtime.py` (reverts to direct `task.state` mutation — CRITICAL security regression); removes `tenant_id`/`user_id` scoping parameters; deletes ~32 test files (~15,000 lines); removes Alembic migrations `0002`–`0004` without rollback strategy; removes independent CODEOWNER reviewer (`@policedbc`) from `/src/`, `/tests/`, `/Final-Report.md`; adds `.coverage` cache artifact to tracking. Directly contradicts AGENTS.md security hardening. |
+| `pr/33` | BLOCKED | Deletes ~32 test files; removes Alembic migrations `0002`–`0004`; deletes docs (`docs/backup-restore.md`, `docs/disaster-recovery.md`, `docs/release-evidence.md`) and scripts (`scripts/backup_db.py`, `scripts/restore_db.py`, `scripts/drill_restore.py`, `scripts/cross-platform-validation.py`); adds `.coverage` cache artifact; removes independent CODEOWNER reviewer. |
+| `pr/35` | BLOCKED | Deletes ~32 test files; removes Alembic migrations `0002`–`0004`; deletes docs and scripts; adds `.coverage` cache artifact; removes independent CODEOWNER reviewer. |
+| `pr/36` | BLOCKED | Deletes ~32 test files; removes Alembic migrations `0002`–`0004`; deletes docs and scripts; adds `.coverage` cache artifact; removes independent CODEOWNER reviewer. |
+| `pr50-update` | BLOCKED | Deletes ~32 test files (incl. `tests/integration/test_restore_drill.py`, `tests/load/test_load_stress.py`, `tests/unit/test_api_models.py`, `tests/unit/test_auth_session.py`, `tests/unit/test_cli.py`, `tests/unit/test_concurrency.py`, `tests/unit/test_orchestration.py`, `tests/unit/test_tools.py`, `tests/unit/test_tracing_export.py`, `tests/unit/test_ui.py`, `tests/unit/test_vision_provider.py`, `tests/unit/test_voice_service.py`, `tests/unit/test_voice_validation.py`); removes Alembic migration `0004`; deletes docs/scripts; adds `.coverage` cache artifact. Merges `origin/main` into the branch but the branch remains 740 commits behind `main`. |
+
+None of these branches may be merged: deleting tests is prohibited
+("Do not delete Tests to make pipeline pass"), removing Alembic migrations
+without a rollback strategy is a data-integrity risk, removing tenant
+isolation is a Critical security regression, and removing the independent
+CODEOWNER reviewer weakens branch protection. Each is classified BLOCKED
+with evidence above; no merge, force-push, or bypass is authorized.
+
+There are zero open PRs and zero open issues on GitHub (verified via
+`gh pr list --state open` and `gh issue list --state open`, exit 0). All
+PRs #1–#394 are merged into `main`.
 
 ================================================================================
 13. KNOWN LIMITATIONS
