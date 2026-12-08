@@ -135,6 +135,7 @@ def create_tokens_for_user(user: User) -> dict[str, str]:
     return {
         "access_token": jwt_token,
         "refresh_token": refresh_token,
+        # nosec B105 — "bearer" is the OAuth2 token type literal, not a password
         "token_type": "bearer",
     }
 
