@@ -103,6 +103,7 @@ class TestParser:
             "approvals",
             "voice",
             "vision",
+            "smart-environment",
         }
         sub = next(a for a in parser._actions if a.dest == "command")
         assert set(sub.choices) == expected

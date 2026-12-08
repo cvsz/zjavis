@@ -15,6 +15,7 @@ No credentials are embedded; tokens come from ``--token``, the
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import sys
@@ -286,8 +287,6 @@ def cmd_approvals_deny(args: argparse.Namespace, client: JarvisClient) -> int:
 
 def cmd_voice_speech_to_text(args: argparse.Namespace, client: JarvisClient) -> int:
     try:
-        import base64
-
         with open(args.audio_file, "rb") as f:
             audio_b64 = base64.b64encode(f.read()).decode("ascii")
         data = client.speech_to_text(audio_b64=audio_b64, language=args.language)
@@ -312,8 +311,6 @@ def cmd_voice_text_to_speech(args: argparse.Namespace, client: JarvisClient) -> 
 
 def cmd_vision_describe(args: argparse.Namespace, client: JarvisClient) -> int:
     try:
-        import base64
-
         with open(args.image_file, "rb") as f:
             image_b64 = base64.b64encode(f.read()).decode("ascii")
         data = client.describe_image(image_b64=image_b64, prompt=args.prompt)
@@ -327,8 +324,6 @@ def cmd_vision_describe(args: argparse.Namespace, client: JarvisClient) -> int:
 
 def cmd_vision_analyze(args: argparse.Namespace, client: JarvisClient) -> int:
     try:
-        import base64
-
         with open(args.image_file, "rb") as f:
             image_b64 = base64.b64encode(f.read()).decode("ascii")
         data = client.analyze_image(image_b64=image_b64, questions=args.questions)
@@ -340,7 +335,58 @@ def cmd_vision_analyze(args: argparse.Namespace, client: JarvisClient) -> int:
     return 0
 
 
-# --- argument parser --------------------------------------------------------
+def cmd_smart_env_list_devices(args: argparse.Namespace, client: JarvisClient) -> int:
+    try:
+        data = client.list_devices()
+    except JarvisClientError as exc:
+        return _error(str(exc))
+    _print(data)
+    return 0
+
+
+def cmd_smart_env_get_state(args: argparse.Namespace, client: JarvisClient) -> int:
+    try:
+        data = client.get_device_state(device_id=args.device_id)
+    except JarvisClientError as exc:
+        return _error(str(exc))
+    _print(data)
+    return 0
+
+
+def cmd_smart_env_set_state(args: argparse.Namespace, client: JarvisClient) -> int:
+    try:
+        # Parse state as key=value pairs or JSON
+        if "=" in args.state:
+            state = {}
+            for item in args.state.split(","):
+                k, v = item.split("=", 1)
+                k = k.strip()
+                v = v.strip()
+                # Try to convert to appropriate type
+                if v.lower() == "true":
+                    v = True
+                elif v.lower() == "false":
+                    v = False
+                elif v.lower() == "null" or v.lower() == "none":
+                    v = None
+                else:
+                    try:
+                        v = int(v)
+                    except ValueError:
+                        try:
+                            v = float(v)
+                        except ValueError:
+                            pass
+                state[k] = v
+        else:
+            state = json.loads(args.state)
+        data = client.set_device_state(device_id=args.device_id, state=state)
+    except JarvisClientError as exc:
+        return _error(str(exc))
+    except (json.JSONDecodeError, ValueError) as exc:
+        return _error(f"Invalid state format: {exc}")
+    _print(data)
+    return 0
 
 
 def _add_token_url(parser: argparse.ArgumentParser) -> None:
@@ -546,6 +592,26 @@ def build_parser() -> argparse.ArgumentParser:
     va.add_argument("image_file", help="Path to image file")
     va.add_argument("questions", nargs="+", help="Questions to answer")
     va.set_defaults(_handler=cmd_vision_analyze)
+
+    # smart environment
+    p = sub.add_parser("smart-environment", help="Smart environment / IoT operations")
+    _add_token_url(p)
+    ssub = p.add_subparsers(dest="subcommand", required=True)
+    sl = ssub.add_parser("list-devices", help="List smart environment devices")
+    _add_token_url(sl)
+    sl.set_defaults(_handler=cmd_smart_env_list_devices)
+    sg = ssub.add_parser("get-state", help="Get device state")
+    _add_token_url(sg)
+    sg.add_argument("device_id", help="Device identifier")
+    sg.set_defaults(_handler=cmd_smart_env_get_state)
+    ss = ssub.add_parser("set-state", help="Set device state")
+    _add_token_url(ss)
+    ss.add_argument("device_id", help="Device identifier")
+    ss.add_argument(
+        "state",
+        help="State as key=value pairs (comma-separated) or JSON",
+    )
+    ss.set_defaults(_handler=cmd_smart_env_set_state)
 
     return parser
 
