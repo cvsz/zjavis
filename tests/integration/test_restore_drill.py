@@ -26,12 +26,51 @@ def _database_url() -> str | None:
     return os.getenv("JARVIS_DATABASE_URL")
 
 
+def _server_version() -> tuple[int, ...] | None:
+    """Return the connected PostgreSQL server version tuple, best-effort.
+
+    The restore drill runs ``pg_dump``/``pg_restore`` against a live server.
+    Modern ``pg_restore`` (18+) emits ``SET transaction_timeout = 0`` at the
+    start of a restore, which PostgreSQL < 18 does not recognize and rejects.
+    When that version skew is present the drill cannot pass, so it is skipped.
+    """
+    url = _database_url()
+    if url is None:
+        return None
+    try:
+        import psycopg
+
+        db_url = url.replace("postgresql+psycopg://", "postgresql://")
+        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+            cur.execute("SHOW server_version")
+            row = cur.fetchone()
+            if row is None:
+                return None
+            return tuple(int(part) for part in str(row[0]).split(".")[:3])
+    except Exception:  # noqa: BLE001 — version detection is best-effort
+        return None
+
+
+_SERVER_VERSION = _server_version()
+
+_MIN_PG_VERSION_FOR_RESTORE_DRILL = (18, 0, 0)
+
 pytestmark = pytest.mark.skipif(
     not _database_url(),
     reason="JARVIS_DATABASE_URL not set (restore drill requires PostgreSQL)",
 )
 
+_restore_drill_version_skip = pytest.mark.skipif(
+    _SERVER_VERSION is not None and _SERVER_VERSION < _MIN_PG_VERSION_FOR_RESTORE_DRILL,
+    reason=(
+        "Restore drill requires PostgreSQL >= "
+        f"{'.'.join(map(str, _MIN_PG_VERSION_FOR_RESTORE_DRILL))}; "
+        f"pg_restore emits SET transaction_timeout which older servers reject"
+    ),
+)
 
+
+@_restore_drill_version_skip
 class TestRestoreDrill:
     """End-to-end backup/restore drill verification."""
 

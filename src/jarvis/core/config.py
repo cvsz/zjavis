@@ -69,7 +69,7 @@ class Settings(BaseSettings):
         """Fail closed in production if the default secret key is used."""
         if (
             self.app_env == "production"
-            and self.app_secret == "dev-secret-change-me-in-production"
+            and self.app_secret == "dev-secret-change-me-in-production"  # nosec B105 — dev-default sentinel compared to fail closed in production
         ):
             raise ValueError(
                 "JARVIS_APP_SECRET must be set when JARVIS_APP_ENV=production"
