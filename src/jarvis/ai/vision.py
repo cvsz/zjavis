@@ -347,6 +347,160 @@ class NVIDIANimVisionProvider(VisionProvider):
         }
 
 
+class OpenAIVisionProvider(VisionProvider):
+    """OpenAI vision-language model provider.
+
+    Uses the OpenAI ``/v1/chat/completions`` endpoint with multimodal
+    image input (base64 data URLs) for image understanding.
+    Authentication is Bearer-token based via the API key. No credentials
+    are embedded; the API key comes from configuration.
+    """
+
+    def __init__(
+        self,
+        *,
+        credential: str | None,
+        base_url: str | None = None,
+        model: str | None = None,
+    ) -> None:
+        self._credential = credential
+        self.base_url = base_url or "https://api.openai.com/v1"
+        self.model = model or "gpt-4o-mini"
+        self._api_key_redacted = redact_secret(credential)
+        self.device = "openai"
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._credential}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+
+    def _image_url(self, image_bytes: bytes, content_type: str) -> str:
+        """Build a base64 data URL for the image payload."""
+        import base64
+
+        b64 = base64.b64encode(image_bytes).decode("ascii")
+        return f"data:{content_type};base64,{b64}"
+
+    async def _chat_completion(
+        self, *, messages: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        if not self._credential:
+            raise ProviderError("OpenAI API key not configured")
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0.2,
+            "max_tokens": 1024,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=120) as client:
+                response = await client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=self._headers(),
+                    json=payload,
+                )
+                response.raise_for_status()
+                data: dict[str, Any] = response.json()
+        except httpx.HTTPStatusError as exc:
+            logger.error(
+                "OpenAI vision error",
+                extra={
+                    "provider": "openai",
+                    "status_code": exc.response.status_code,
+                    "error": exc.response.text[:200],
+                },
+            )
+            raise ProviderError(
+                f"OpenAI vision error: {exc.response.status_code}"
+            ) from exc
+        except httpx.RequestError as exc:
+            logger.error(
+                "OpenAI vision connection error",
+                extra={"provider": "openai", "error": str(exc)},
+            )
+            raise ProviderError(f"OpenAI vision connection error: {exc}") from exc
+        return data
+
+    async def describe_image(
+        self,
+        *,
+        image_bytes: bytes,
+        prompt: str | None = None,
+    ) -> dict[str, Any]:
+        """Describe an image via OpenAI vision-language model."""
+        content_type = validate_image(image_bytes)
+        image_url = self._image_url(image_bytes, content_type)
+        text = prompt or "Describe this image in detail."
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": text},
+                    {"type": "image_url", "image_url": {"url": image_url}},
+                ],
+            }
+        ]
+        data = await self._chat_completion(messages=messages)
+        description = ""
+        try:
+            choice = data.get("choices", [{}])[0]
+            message = choice.get("message", {})
+            description = message.get("content", "")
+        except (AttributeError, IndexError, TypeError):
+            description = ""
+        return {
+            "description": description,
+            "confidence": 0.0,
+            "provider": "openai",
+            "device": self.device,
+            "model": self.model,
+        }
+
+    async def analyze_image(
+        self,
+        *,
+        image_bytes: bytes,
+        questions: list[str],
+    ) -> dict[str, Any]:
+        """Answer questions about an image via OpenAI vision model."""
+        content_type = validate_image(image_bytes)
+        image_url = self._image_url(image_bytes, content_type)
+        joined = "\n".join(f"{i + 1}. {q}" for i, q in enumerate(questions))
+        text = (
+            "Answer the following questions about the image. "
+            "Return each answer on its own line.\n" + joined
+        )
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": text},
+                    {"type": "image_url", "image_url": {"url": image_url}},
+                ],
+            }
+        ]
+        data = await self._chat_completion(messages=messages)
+        answers: dict[str, str] = {}
+        try:
+            choice = data.get("choices", [{}])[0]
+            message = choice.get("message", {})
+            content = message.get("content", "")
+            lines = [line.strip() for line in content.splitlines() if line.strip()]
+            for i, q in enumerate(questions):
+                answers[q] = lines[i] if i < len(lines) else ""
+        except (AttributeError, IndexError, TypeError):
+            for q in questions:
+                answers[q] = ""
+        return {
+            "answers": answers,
+            "provider": "openai",
+            "device": self.device,
+            "model": self.model,
+        }
+
+
 def _build_provider(
     *,
     provider: str,
@@ -361,6 +515,8 @@ def _build_provider(
         return NVIDIANimVisionProvider(
             credential=api_key, base_url=api_url, model=model
         )
+    if provider_name == "openai":
+        return OpenAIVisionProvider(credential=api_key, base_url=api_url, model=model)
     if provider_name == "local":
         return LocalVisionProvider(device=settings.vision_gpu_device)
     logger.warning("Unknown vision provider '%s', falling back to local stub", provider)

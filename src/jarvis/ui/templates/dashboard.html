@@ -55,6 +55,54 @@
   .health-down { color: var(--danger); font-weight: 700; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px; background: #0f172a; border: 1px solid var(--border); color: var(--text); font-size: 0.875rem; box-shadow: 0 10px 24px -6px rgba(0,0,0,0.5); display: none; z-index: 50; }
   .toast.show { display: block; }
+
+.file-upload {
+  margin: 8px 0;
+  padding: 10px;
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.file-upload input {
+  margin: 8px 0;
+}
+
+.file-upload button {
+  margin-top: 8px;
+}
+
+.text-control {
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.text-control input {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #0f172a;
+  color: var(--text);
+}
+
+.result-box {
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  color: var(--text);
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
 </style>
 </head>
 <body>
@@ -118,13 +166,35 @@
     <div class="panel">
       <h2>Voice (STT/TTS)</h2>
       <div class="body" id="voicePanel" style="min-height:140px">
-        <div class="empty">Loading voice status…</div>
+        <div class="row"><span class="pill"><span class="dot" id="voiceDot"></span><span id="voiceLabel">checking…</span></span></div>
+        <div class="file-upload">
+          <label>Speech-to-Text (upload audio):</label><br>
+          <input type="file" id="sttFile" accept="audio/*"><br>
+          <button class="btn" onclick="voiceSTT()">Transcribe</button>
+        </div>
+        <div class="text-control">
+          <label>Text-to-Speech:</label><br>
+          <input type="text" id="ttsText" placeholder="Type text to speak…"><br>
+          <button class="btn" onclick="voiceTTS()">Speak</button>
+        </div>
+        <div class="result-box" id="voiceResult"></div>
       </div>
     </div>
     <div class="panel">
       <h2>Vision</h2>
       <div class="body" id="visionPanel" style="min-height:140px">
-        <div class="empty">Loading vision status…</div>
+        <div class="row"><span class="pill"><span class="dot" id="visionDot"></span><span id="visionLabel">checking…</span></span></div>
+        <div class="file-upload">
+          <label>Image Understanding (upload image):</label><br>
+          <input type="file" id="visionFile" accept="image/png,image/jpeg,image/webp"><br>
+          <button class="btn" onclick="visionDescribe()">Describe</button>
+          <button class="btn secondary" onclick="visionAnalyze()">Analyze</button>
+        </div>
+        <div class="text-control">
+          <label>Questions (comma-separated):</label><br>
+          <input type="text" id="visionQuestions" placeholder="e.g. What color is the object? What is in the image?"><br>
+        </div>
+        <div class="result-box" id="visionResult"></div>
       </div>
     </div>
     <div class="panel">
@@ -338,6 +408,123 @@ async function loadSmartEnvStatus() {
     html += '</tbody></table>';
     panel.innerHTML = html;
   } catch (e) { panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>'; }
+}
+
+async function voiceSTT() {
+  const fileInput = document.getElementById('sttFile');
+  if (!fileInput.files || fileInput.files.length === 0) {
+    showToast('Please select an audio file');
+    return;
+  }
+  const file = fileInput.files[0];
+  const resultDiv = document.getElementById('voiceResult');
+  resultDiv.textContent = 'Transcribing…';
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch('/api/v1/voice/speech-to-text', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token },
+      body: formData,
+    });
+    if (res.status === 401) { localStorage.removeItem('jarvis_token'); window.location.replace('/login'); return; }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'STT failed');
+    resultDiv.textContent = data.text || '(no text)';
+  } catch (e) {
+    resultDiv.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function voiceTTS() {
+  const textInput = document.getElementById('ttsText');
+  if (!textInput.value.trim()) {
+    showToast('Please enter text');
+    return;
+  }
+  const resultDiv = document.getElementById('voiceResult');
+  resultDiv.textContent = 'Synthesizing…';
+  try {
+    const res = await fetch('/api/v1/voice/text-to-speech', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ text: textInput.value }),
+    });
+    if (res.status === 401) { localStorage.removeItem('jarvis_token'); window.location.replace('/login'); return; }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'TTS failed');
+    if (data.audio_b64) {
+      const audio = new Audio('data:' + (data.content_type || 'audio/mpeg') + ';base64,' + data.audio_b64);
+      audio.play().catch(e => showToast('Audio playback blocked by browser'));
+      resultDiv.textContent = 'Playing audio…';
+    } else {
+      resultDiv.textContent = '(no audio returned)';
+    }
+  } catch (e) {
+    resultDiv.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function visionDescribe() {
+  const fileInput = document.getElementById('visionFile');
+  if (!fileInput.files || fileInput.files.length === 0) {
+    showToast('Please select an image file');
+    return;
+  }
+  const file = fileInput.files[0];
+  const resultDiv = document.getElementById('visionResult');
+  resultDiv.textContent = 'Describing…';
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch('/api/v1/vision/describe', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token },
+      body: formData,
+    });
+    if (res.status === 401) { localStorage.removeItem('jarvis_token'); window.location.replace('/login'); return; }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Describe failed');
+    resultDiv.textContent = data.description || '(no description)';
+  } catch (e) {
+    resultDiv.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function visionAnalyze() {
+  const fileInput = document.getElementById('visionFile');
+  const qInput = document.getElementById('visionQuestions');
+  if (!fileInput.files || fileInput.files.length === 0) {
+    showToast('Please select an image file');
+    return;
+  }
+  const file = fileInput.files[0];
+  const resultDiv = document.getElementById('visionResult');
+  resultDiv.textContent = 'Analyzing…';
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const questions = qInput.value.split(',').map(q => q.trim()).filter(q => q);
+    if (questions.length > 0) {
+      formData.append('questions', JSON.stringify(questions));
+    }
+    const res = await fetch('/api/v1/vision/analyze', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token },
+      body: formData,
+    });
+    if (res.status === 401) { localStorage.removeItem('jarvis_token'); window.location.replace('/login'); return; }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Analyze failed');
+    const answers = data.answers || {};
+    const lines = Object.entries(answers).map(([q, a]) => `Q: ${q}\nA: ${a}`).join('\n');
+    resultDiv.textContent = lines || '(no answers)';
+  } catch (e) {
+    resultDiv.textContent = 'Error: ' + e.message;
+  }
 }
 
 async function loadSettings() {
