@@ -35,10 +35,9 @@ class Settings(BaseSettings):
 
     # --- Server ------------------------------------------------------------
     host: str = Field(
-        default="0.0.0.0",
-        description="Bind host. Defaults to all interfaces (0.0.0.0) so the API "
-        "is reachable from Windows 11 through WSL2 Ubuntu 26.04. Set "
-        "JARVIS_HOST=127.0.0.1 to restrict to loopback-only.",
+        default="127.0.0.1",
+        description="Bind host. Defaults to loopback-only (secure by default). "
+        "Set JARVIS_HOST=0.0.0.0 for WSL2/cross-VM or reverse-proxy deployments.",
     )
     port: int = Field(default=8000, description="Bind port")
     workers: int = Field(default=1, description="Number of worker processes")
