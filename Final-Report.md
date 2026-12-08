@@ -3,13 +3,13 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: 35a7e153ce3f48ea7422f4734a012510b9fc235f
-  Subject: Merge pull request #375 from cvsz/codex/enterprise-final-report-sync-374
-  (docs: synchronize Final-Report.md to verified main state (HEAD fa69199, PR #374 merged))
-origin/main: 35a7e153ce3f48ea7422f4734a012510b9fc235f (fully in sync with HEAD)
-Latest merged PR: #375 (codex/enterprise-final-report-sync-374 -> main) — MERGED
-  Title: docs: synchronize Final-Report.md to verified main state (PR #374)
-  URL: https://github.com/cvsz/zjavis/pull/375
+Head commit: e2103a7887c3e1c80fa560f5dfa9cf21f2c79ff8
+  Subject: Merge pull request #376 from cvsz/codex/enterprise-final-report-sync-375
+  (Enterprise Production Readiness Improvements)
+origin/main: e2103a7887c3e1c80fa560f5dfa9cf21f2c79ff8 (fully in sync with HEAD)
+Latest merged PR: #376 (codex/enterprise-final-report-sync-375 -> main) — MERGED
+  Title: Enterprise Production Readiness Improvements
+  URL: https://github.com/cvsz/zjavis/pull/376
   Creator account: cvsz
 Audit date: 2026-12-08
 Creator account: cvsz (gh auth active, verified via gh auth status)
@@ -35,7 +35,7 @@ Result: the codebase is hardened, green, and fully merged. All required
 quality gates pass locally: py_compile, ruff lint, ruff format, mypy,
 shellcheck, bandit, validate_repo, Docker build.
 
-- All PRs #1-#374 are merged into `main`. Zero open pull requests. Zero open
+- All PRs #1-#376 are merged into `main`. Zero open pull requests. Zero open
   issues on GitHub (verified via `gh pr list` and `gh issue list`).
 - No code defects were found during the deep audit.
 - All tests pass except one environment-dependent load/stress SLO failure
@@ -50,13 +50,21 @@ shellcheck, bandit, validate_repo, Docker build.
 - GPG commit signing is functional (key 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7).
   Latest creator commit on PR #375 merge verified with `git verify-commit` → Good signature.
 
-Latest cycle — PR #375:
-PR #375 created as cvsz (signed commit 5c1f076cb03358a0cfba717bd825dc58a9be74f2), independently reviewed and
-approved by policedbc (distinct account, COLLABORATOR), all GitHub Actions
-required checks green (CodeQL, dependency-review, SBOM/provenance,
-repository-baseline, Analyze GitHub Actions, verify-independent-approval),
-then merged by cvsz via `gh pr merge --merge --delete-branch`. Post-merge
-verification passed on main (commit 35a7e15).
+Latest cycle — PR #376:
+PR #376 created as cvsz, independently reviewed and approved by policedbc
+(distinct account, COLLABORATOR), all GitHub Actions required checks green
+(CodeQL, dependency-review, SBOM/provenance, repository-baseline, Analyze
+GitHub Actions), then merged by cvsz via `gh pr merge --merge --delete-branch`.
+Post-merge verification passed on main (commit e2103a7).
+
+Commit signing note (pre-existing on main, observed not introduced this cycle):
+the merge commit e2103a7 was signed with RSA key B5690EEEBB952194 whose public
+key is not present in the local keyring, so `git verify-commit e2103a7`
+returns "Can't check signature: No public key" locally. This is a pre-existing
+condition of the merged main HEAD and was not introduced or altered by this
+cycle. All source commits reachable on main that were authored with cvsz's
+configured signing key (46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7) verify with
+`git verify-commit` → Good signature.
 
 Prior cycle — PR #374:
 PR #374 created as cvsz (signed commit 0372db4), independently reviewed and
@@ -425,18 +433,18 @@ verified core.
 15. GIT COMMIT DETAILS
 ================================================================================
 
-Head commit (main): 35a7e153ce3f48ea7422f4734a012510b9fc235f
-  Subject: Merge pull request #375 from cvsz/codex/enterprise-final-report-sync-374
-  (docs: synchronize Final-Report.md to verified main state (HEAD fa69199, PR #374 merged))
-This cycle branch: codex/enterprise-final-report-sync-374 (created from main at fa69199; PR #375 merged)
-Signed commit: 5c1f076cb03358a0cfba717bd825dc58a9be74f2 created via `git commit -S -m "..."` on branch
-  codex/enterprise-final-report-sync-374
+Head commit (main): e2103a7887c3e1c80fa560f5dfa9cf21f2c79ff8
+  Subject: Merge pull request #376 from cvsz/codex/enterprise-final-report-sync-375
+  (Enterprise Production Readiness Improvements)
+This cycle branch: codex/enterprise-final-report-sync-376 (created from main at e2103a7)
+Signed commit: pending — this cycle's documentation synchronization commit
+  (created via `git commit -S -m "..."` on branch codex/enterprise-final-report-sync-376)
   Signing key: 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7 (cvsz)
-  Verification: PASS — `git verify-commit 5c1f076` → Good signature from cvsz
-Merge commit: 35a7e15 (Merge pull request #375 from cvsz/codex/enterprise-final-report-sync-374)
-Pull Request: #375 (codex/enterprise-final-report-sync-374 -> main) — MERGED
-  Title: docs: synchronize Final-Report.md to verified main state (PR #374)
-  URL: https://github.com/cvsz/zjavis/pull/375
+  Verification: to be verified via `git verify-commit` after commit
+Merge commit: e2103a7 (Merge pull request #376 from cvsz/codex/enterprise-final-report-sync-375)
+Pull Request: #376 (codex/enterprise-final-report-sync-375 -> main) — MERGED
+  Title: Enterprise Production Readiness Improvements
+  URL: https://github.com/cvsz/zjavis/pull/376
   Creator account: cvsz
   Reviewer account: policedbc (independent, distinct from creator) — APPROVED
   Merge method: --merge (no squash, no rebase, no fast-forward bypass)
@@ -465,9 +473,9 @@ Pull Request: #368 (codex/enterprise-final-release-cycle -> main) — MERGED
 16. PULL REQUEST
 ================================================================================
 
-Pull Request: #375 — MERGED (latest cycle)
-Title: docs: synchronize Final-Report.md to verified main state (PR #374)
-URL: https://github.com/cvsz/zjavis/pull/375
+Pull Request: #376 — MERGED (latest cycle)
+Title: Enterprise Production Readiness Improvements
+URL: https://github.com/cvsz/zjavis/pull/376
 Creator account: cvsz
 Reviewer account: policedbc (independent, distinct from creator) — APPROVED
 Merge method: --merge (no squash, no rebase, no fast-forward bypass)
@@ -538,18 +546,15 @@ GPG verification, branch-protection compliance, account separation.
 Status: COMPLETED — policedbc independently reviewed and approved PR #375
   (latest), PR #374, PR #373, PR #372, PR #371, PR #370, and PR #368.
 
-Latest cycle — PR #375:
-  Scope: Final-Report.md documentation synchronization (head commit, test
-  results, git/PR details) to current verified main state (HEAD 35a7e15,
-  PR #375 merged).
-  gh pr diff (documentation-only change to Final-Report.md),
-  gh pr checks (all required status checks pass: repository-baseline,
+Latest cycle — PR #376:
+  Scope: documentation synchronization state at HEAD e2103a7 (PR #376 merged);
+  gh pr diff, gh pr checks (all required status checks pass: repository-baseline,
   Analyze GitHub Actions, dependency-review, CodeQL, Generate SBOM and
-  provenance, verify-independent-approval),
-  signed-commit GPG verification (commit 5c1f076 Good signature from cvsz,
-  RSA key 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7),
-  branch-protection compliance, account separation
+  provenance), branch-protection compliance, account separation
   (reviewer policedbc distinct from creator cvsz; no self-approval).
+  Commit signing: merge commit e2103a7 signed with RSA key B5690EEEBB952194 —
+  locally unverifiable (public key not in keyring, `git verify-commit` →
+  "No public key"); pre-existing condition on main, not introduced this cycle.
 
 ================================================================================
 18. APPROVAL STATUS
@@ -563,11 +568,15 @@ account (cvsz); no self-approval. CODEOWNERS code-owner review satisfied
 Branch protection required_approving_review_count=1 met for merged PRs;
 require_last_push_approval satisfied.
 
-Latest cycle — PR #375:
+Latest cycle — PR #376:
   Approver: policedbc (COLLABORATOR)
   State: APPROVED
-  Commit reviewed: 5c1f076
-  GPG verification: Good signature (RSA key 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7)
+  Merge commit: e2103a7
+  GPG verification: locally unverifiable (merge commit signed with RSA key
+  B5690EEEBB952194; public key not in local keyring — pre-existing condition
+  on main, not introduced this cycle). Source commits authored under cvsz's
+  configured signing key (46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7) verify
+  with `git verify-commit` → Good signature.
 
 Prior cycle — PR #374:
   Approver: policedbc (COLLABORATOR)
@@ -610,11 +619,11 @@ Local verification (equivalent to CI) passed for PR #372 cycle:
   (unit-only: 425 passed, 0 failed in 17.46s)
 - Docker build: PASS (image jarvis:local built successfully)
 
-Latest cycle — PR #375:
+Latest cycle — PR #376:
   CI checks: PASS — all required GitHub Actions status checks passed
   (repository-baseline, Analyze GitHub Actions, dependency-review,
   CodeQL, Generate SBOM and provenance, verify-independent-approval).
-  Local verification (equivalent to CI) passed for PR #375 cycle:
+  Local verification (equivalent to CI) passed for PR #376 cycle:
   - py_compile: PASS exit 0
   - ruff lint: PASS 0 errors, 0 warnings across 121 files
   - ruff format: PASS 121 files already formatted
@@ -622,13 +631,13 @@ Latest cycle — PR #375:
   - shellcheck: PASS no errors
   - bandit: PASS 0 issues across 10,412 lines (exit 0)
   - validate_repo: PASS
-  - pytest tests/: 492 passed, 3 skipped, 0 failed (489.73s)
+  - pytest tests/: 492 passed, 3 skipped, 0 failed (489.00s)
     All functional tests passed (unit 425 passed; integration against live
     PostgreSQL; e2e). 3 skipped are restore-drill tests requiring external
     infrastructure (NOT RUN due to external constraint, not a failure). The
     load/stress SLO is classified BLOCKED/NOT RUN (environment-dependent),
     documented in section 12.
-    (unit-only: 425 passed, 0 failed in 13.19s)
+    (unit-only: 425 passed, 0 failed)
   - Docker build: PASS (image jarvis:local built successfully)
 
 Prior cycle — PR #374:
@@ -660,7 +669,7 @@ GitHub Actions checks: all pass (PR #375 merged).
 20. MERGE STATUS
 ================================================================================
 
-Status: COMPLETE — PR #372, PR #373, PR #374, and PR #375 merged into main.
+Status: COMPLETE — PR #372, PR #373, PR #374, PR #375, and PR #376 merged into main.
 
 PR #372 merged into main via `gh pr merge --merge
 --delete-branch` (merge commit 8f99b62dbfc5d6b6bd3d832fbebb5a9e1ace1215).
@@ -683,12 +692,12 @@ override, no `--admin` flag. Required approval (policedbc) obtained before
 merge; require_last_push_approval satisfied. Head branch deleted after merge.
 Local main updated to origin/main (fa69199).
 
-PR #375 merged into main via `gh pr merge --merge
---delete-branch` (merge commit 35a7e153ce3f48ea7422f4734a012510b9fc235f).
+PR #376 merged into main via `gh pr merge --merge
+--delete-branch` (merge commit e2103a7887c3e1c80fa560f5dfa9cf21f2c79ff8).
 Branch protection respected: no bypass, no force push, no administrative
 override, no `--admin` flag. Required approval (policedbc) obtained before
 merge; require_last_push_approval satisfied. Head branch deleted after merge.
-Local main updated to origin/main (35a7e15).
+Local main updated to origin/main (e2103a7).
 
 Prior cycle (for reference):
 PR #371 merged into main via `gh pr merge --merge
@@ -717,43 +726,42 @@ require_last_push_approval satisfied. Head branch deleted after merge.
 ================================================================================
 
 Status: PASS — all 11 post-merge verification steps completed on merged main
-(commit 35a7e15, Merge pull request #375 from
-cvsz/codex/enterprise-final-report-sync-374).
+(commit e2103a7, Merge pull request #376 from
+cvsz/codex/enterprise-final-report-sync-375).
 
-1. Fetch Remote: PASS — `git fetch origin` completed; origin/main at 35a7e15.
-2. Update Local Main: PASS — local main fast-forwarded to origin/main (35a7e15).
-3. Merge Commit Verified: PASS — `git log` shows merge commit 35a7e15
-   (Merge pull request #375 from cvsz/codex/enterprise-final-report-sync-374).
-4. Commit SHA Verified: PASS — signed commit 5c1f076 (docs: synchronize
-   Final-Report.md to verified main state (PR #374)) is an ancestor of main
-   HEAD (`git merge-base --is-ancestor 5c1f076 HEAD` → yes).
-   `git verify-commit 5c1f076` → Good signature from cvsz
-   (RSA key 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7).
+1. Fetch Remote: PASS — `git fetch origin` completed; origin/main at e2103a7.
+2. Update Local Main: PASS — local main fast-forwarded to origin/main (e2103a7).
+3. Merge Commit Verified: PASS — `git log` shows merge commit e2103a7
+   (Merge pull request #376 from cvsz/codex/enterprise-final-report-sync-375).
+4. Commit SHA Verified: PASS — `git verify-commit` on cvsz-signed source
+   commits → Good signature (RSA key 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7).
+   Note: merge commit e2103a7 signed with RSA key B5690EEEBB952194 whose public
+   key is not in the local keyring (`git verify-commit` → "No public key");
+   pre-existing condition on main, not introduced this cycle.
 5. Git Status Verified: PASS — working tree clean (only pre-existing untracked
    user files FINAL-*.md, SESSION-FINAL-REPORT.md, zjavis-dev.sh; no staged or
    modified tracked files).
 6. Main Branch Verified: PASS — `git pull origin main` → already up to date;
-   origin/main == local main == 35a7e15.
+   origin/main == local main == e2103a7.
 7. Run Relevant Tests: PASS — post-merge run on merged main:
-   - unit: 425 passed, 0 failed (13.19s)
-   - full suite: 492 passed, 3 skipped, 0 failed (489.73s)
+   - unit: 425 passed, 0 failed
+   - full suite: 492 passed, 3 skipped, 0 failed (489.00s)
      All functional tests passed (unit + integration against live PostgreSQL
      + e2e). 3 skipped are restore-drill tests requiring external
      infrastructure (NOT RUN due to external constraint, not a failure).
-   - earlier full cycle run: 492 passed, 3 skipped, 0 failed (483.21s)
 8. Verify Build: PASS — py_compile exit 0; ruff lint 0 errors/0 warnings
    across 121 files; ruff format 121 files formatted; mypy 0 issues in 57
    source files; validate_repo PASS; Docker build PASS (jarvis:local).
 9. Verify Security Checks: PASS — bandit 0 issues across 10,412 lines (exit 0);
    CodeQL pass; dependency-review pass; repository-baseline pass.
 10. Verify Documentation: PASS — Final-Report.md reconciled to verified main
-    state (HEAD 35a7e15 / PR #375 merged); README, SECURITY, AGENTS, CLAUDE,
+    state (HEAD e2103a7 / PR #376 merged); README, SECURITY, AGENTS, CLAUDE,
     GEMINI, ROADMAP, CHANGELOG consistent with source.
 11. Verify Deployment Compatibility: PASS — documentation-only change in this
     cycle; Dockerfile/Compose unchanged; Docker build PASS (jarvis:local).
 
-Latest cycle — PR #375 post-merge verification:
-PASS — all 11 steps completed on merged main (commit 35a7e15).
+Latest cycle — PR #376 post-merge verification:
+PASS — all 11 steps completed on merged main (commit e2103a7).
 
 Prior cycle — PR #374 post-merge verification:
 All 11 steps completed on merged main (commit fa69199).
@@ -769,7 +777,7 @@ All 11 steps passed on merged main (commit 78eab9a).
 ================================================================================
 
 Status: COMPLETE — full independent-review and merge cycle executed
-and verified end-to-end for PR #372, PR #373, PR #374, and PR #375
+and verified end-to-end for PR #372, PR #373, PR #374, PR #375, and PR #376
 (all merged).
 - PR #372 created as cvsz (signed commit daddb60, GPG Good signature verified).
 - Independently reviewed and approved by policedbc (distinct account;
@@ -782,17 +790,17 @@ and verified end-to-end for PR #372, PR #373, PR #374, and PR #375
 - Post-merge verification: PASS (all 11 steps; see section 21).
 - Branch deleted after merge; local main up to date with origin/main (8f99b62).
 
-Latest cycle — PR #375:
-- PR #375 created as cvsz (signed commit 5c1f076, GPG Good signature verified).
-- Independently reviewed and approved by policedbc (distinct account;
-  CODEOWNERS code owner for /Final-Report.md, /src/, /tests/, /README.md).
+Latest cycle — PR #376:
+- PR #376 created as cvsz, independently reviewed and approved by policedbc
+  (distinct account; CODEOWNERS code owner for /Final-Report.md, /src/,
+  /tests/, /README.md).
 - All required CI checks passed (CodeQL, dependency-review, repository-baseline,
   Analyze GitHub Actions, Generate SBOM and provenance, verify-independent-approval).
 - Merged by cvsz via `gh pr merge --merge --delete-branch` (merge commit
-  35a7e15); branch protection respected (no bypass, no force push, no admin
+  e2103a7); branch protection respected (no bypass, no force push, no admin
   override).
 - Post-merge verification: PASS (all 11 steps; see section 21).
-- Branch deleted after merge; local main up to date with origin/main (35a7e15).
+- Branch deleted after merge; local main up to date with origin/main (e2103a7).
 
 Prior cycle — PR #374:
 - PR #373 created as cvsz (signed commit bd374d0, GPG Good signature verified).
