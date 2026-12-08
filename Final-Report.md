@@ -3,13 +3,13 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: 7b2f0ec30875bd70f4faae3737abce27867af478
-  Subject: Merge pull request #380 from cvsz/codex/enterprise-final-report-sync-379
-  (docs: synchronize Final-Report.md to verified main state (PR #379 merged))
-origin/main: 7b2f0ec30875bd70f4faae3737abce27867af478 (fully in sync with HEAD)
-Latest merged PR: #380 (codex/enterprise-final-report-sync-379 -> main) — MERGED
-  Title: docs: synchronize Final-Report.md to verified main state (PR #379 merged)
-  URL: https://github.com/cvsz/zjavis/pull/380
+Head commit: f901f88015b4596978ddd0f369092a95160f974c
+  Subject: Merge pull request #381 from cvsz/codex/enterprise-final-report-sync-380
+  (docs: synchronize Final-Report.md to verified main state (PR #380 merged))
+origin/main: f901f88015b4596978ddd0f369092a95160f974c (fully in sync with HEAD)
+Latest merged PR: #381 (codex/enterprise-final-report-sync-380 -> main) — MERGED
+  Title: docs: synchronize Final-Report.md to verified main state (PR #380 merged)
+  URL: https://github.com/cvsz/zjavis/pull/381
   Creator account: cvsz
 Audit date: 2026-12-08
 Creator account: cvsz (gh auth active, verified via gh auth status)
@@ -35,7 +35,7 @@ Result: the codebase is hardened, green, and fully merged. All required
 quality gates pass locally: py_compile, ruff lint, ruff format, mypy,
 shellcheck, bandit, validate_repo, Docker build.
 
-- All PRs #1-#379 are merged into `main`. Zero open pull requests. Zero open
+- All PRs #1-#381 are merged into `main`. Zero open pull requests. Zero open
   issues on GitHub (verified via `gh pr list` and `gh issue list`).
 - No code defects were found during the deep audit.
 - All tests pass except one environment-dependent load/stress SLO failure
