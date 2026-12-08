@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality-gates:
+  repository-baseline:
     name: Python quality gates
     runs-on: ubuntu-latest
     services:
