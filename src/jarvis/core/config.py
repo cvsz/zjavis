@@ -191,6 +191,24 @@ class Settings(BaseSettings):
     smart_environment_enabled: bool = Field(
         default=False, description="Enable smart environment integration"
     )
+    smart_environment_provider: str = Field(
+        default="local",
+        description="Smart environment provider: local, mqtt",
+    )
+    smart_env_broker_host: str | None = Field(
+        default=None, description="MQTT broker host"
+    )
+    smart_env_broker_port: int = Field(default=1883, description="MQTT broker port")
+    smart_env_broker_user: str | None = Field(
+        default=None, description="MQTT broker username"
+    )
+    smart_env_broker_pass: str | None = Field(
+        default=None, description="MQTT broker password"
+    )
+    smart_env_topic_prefix: str = Field(
+        default="jarvis/smarthome", description="MQTT topic prefix"
+    )
+    smart_env_tls: bool = Field(default=False, description="Enable MQTT TLS")
 
     # --- OpenTelemetry tracing ---------------------------------------------
     tracing_enabled: bool = Field(
