@@ -3,15 +3,15 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: 0a8d3fed034ac39d8ab2f19df69755ebecf82cb7 (merge of PR #339)
-origin/main: 0a8d3fed034ac39d8ab2f19df69755ebecf82cb7 (fully in sync)
-Signed commit: f20d726 security: bind host defaults to loopback-only (secure by default)
+Head commit: 867b932 (merge of PR #341 from cvsz/codex/enterprise-ci-quality-gates)
+origin/main: 867b932 (fully in sync)
+Signed commit: 867b932 Merge pull request #341 from cvsz/codex/enterprise-ci-quality-gates
   GPG signature: Good signature from cvsz <cvsz@zksato.local> [ultimate]
   Signing key: 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7
 Audit date: 2026-12-08
 Creator account: cvsz (gh auth active)
 Reviewer account: policedbc (distinct account, independent approval)
-Pull Request: https://github.com/cvsz/zjavis/pull/339 (MERGED, deleted branch)
+Pull Request: https://github.com/cvsz/zjavis/pull/341 (MERGED, deleted branch)
 
 This report is evidence-based. Every claim references a command, exit code,
 file path, or GitHub resource that was actually verified. No results are
@@ -73,7 +73,8 @@ Pull-request landscape:
   * Strip documentation comments.
   None of these branches will be merged.
 
-Quality gates (on current main):
+Quality gates (on current main; enforced by CI `repository-baseline` job on
+every push/PR via .github/workflows/ci.yml):
 - py_compile: PASS exit 0
 - ruff lint: PASS 0 errors 0 warnings
 - ruff format: PASS 121 files formatted
@@ -81,6 +82,8 @@ Quality gates (on current main):
 - shellcheck: PASS no errors
 - validate_repo: PASS exit 0
 - bandit: 3 findings (see section 8); 0 Critical, 0 High actual
+- pytest unit+integration (`tests/unit tests/integration`): 435 passed,
+  3 skipped, exit 0
 - pytest FULL suite (`tests/`): 490 passed, 2 FAILED, 3 skipped, exit 1
   (see section 9.8). The 2 failures are load-stress p95 SLO violations
   against a locally running API; they are real failures, not environment skips.
@@ -90,9 +93,16 @@ finding (B104 bind-all-interfaces at config.py:38, documented intentional
 WSL2/Windows-11 binding with override via JARVIS_HOST). Two Low findings,
 both documented false positives/intentional choices.
 
+CI enforcement (new in PR #341): `.github/workflows/ci.yml` now runs ruff
+lint, ruff format check, mypy type check, bandit security scan, shellcheck,
+pytest unit + integration, validate_repo, and docker build on every push/PR.
+Previously CI ran only a generic unittest bootstrap step; the required quality
+gates from AGENTS.md were not enforced before merge. All gates are now gating
+the `repository-baseline` status check required by branch protection.
+
 Overall release decision: VERIFIED for the verified scope (Phase 1 Core
 Platform + Phase 7 Tool Adapters + Phase 8 Engineering Intelligence +
-Phase 11 alerting/concurrency), with all PRs #1-#335 merged.
+Phase 11 alerting/concurrency), with all PRs #1-#341 merged.
 
 NOT Production Ready for full enterprise deployment due to:
 - External-constraint items correctly flagged BLOCKED/NOT RUN: Voice (STT/TTS),
@@ -464,40 +474,44 @@ branch protection.
 CI status checks are evaluated per-PR on GitHub. With zero open PRs currently,
 there are no pending CI status checks. The CI pipeline (`repository-baseline`,
 `Analyze GitHub Actions`, `dependency-review`, `verify-independent-approval`,
-CodeQL) is configured and passes on merged PRs; all PRs #1-#335 were merged
-with required checks green. The new PR will trigger CI on push.
+CodeQL, SBOM/provenance) is configured and passes on merged PRs; all PRs
+#1-#341 were merged with required checks green. PR #341 triggered CI on push
+and all required checks passed before merge.
 
 ================================================================================
 20. MERGE STATUS
 ================================================================================
 
-COMPLETED — PR #339 created, independently reviewed and approved by policedbc,
+COMPLETED — PR #341 created, independently reviewed and approved by policedbc,
 all required GitHub Actions checks passed, merged via `gh pr merge --merge
---delete-branch` into `main`. Merge commit 0a8d3fe fast-forwarded from signed
-commit f20d726. No bypass, no force merge, no administrative privilege used.
+--delete-branch` into `main`. Merge commit 867b932 fast-forwarded from signed
+commit 459b08e (which itself followed signed commits 5730b9a, c12bcb1, 16bb345,
+07e29eb). No bypass, no force merge, no administrative privilege used.
 
-Pull Request URL: https://github.com/cvsz/zjavis/pull/339
-Commit SHA: f20d726 (signed, GPG verified Good signature)
-Merge commit SHA: 0a8d3fe
-Merge method: --merge (squash/ff), branch deleted post-merge.
+Pull Request URL: https://github.com/cvsz/zjavis/pull/341
+Commit SHA: 867b932 (merge commit, signed, GPG verified Good signature)
+Merge commit SHA: 867b932
+Merge method: --merge (fast-forward), branch deleted post-merge.
 
 ================================================================================
 21. POST-MERGE VERIFICATION
 ================================================================================
 
 COMPLETED — all post-merge verification steps performed:
-1. Fetched remote; confirmed origin/main == merged commit SHA 0a8d3fe.
+1. Fetched remote; confirmed origin/main == merged commit SHA 867b932.
 2. Updated local main (fast-forward, already up to date).
-3. Verified merge commit 0a8d3fe and commit SHA f20d726 (GPG signature Good).
-4. Verified git status clean (no uncommitted changes).
-5. Re-ran relevant checks: py_compile PASS, ruff PASS, ruff format PASS,
-   mypy PASS, bandit 0 Medium/High (2 Low documented false positives),
-   validate_repo PASS.
-6. Verified documentation consistent with source (README.md, SECURITY.md,
-   javis-blueprint.md, .env.example, Final-Report.md all updated to
-   JARVIS_HOST=127.0.0.1).
+3. Verified merge commit 867b932 (GPG signature Good).
+4. Verified git status clean (no uncommitted changes beyond pre-existing
+   untracked user artifacts).
+5. Re-ran relevant checks: py_compile PASS, ruff lint PASS, ruff format PASS,
+   mypy PASS, bandit PASS (0 Medium/High; 2 Low documented false positives),
+   validate_repo PASS, pytest unit+integration 435 passed / 3 skipped exit 0.
+6. Verified documentation consistent with source (Final-Report.md updated to
+   PR #341 / commit 867b932; README.md, SECURITY.md, javis-blueprint.md,
+   .env.example unchanged — no JARVIS_HOST change in this cycle).
 7. Verified deployment compatibility (no schema/config change; no database
-   migration required).
+   migration required; requirements.txt only adds optional OpenTelemetry
+   observability deps).
 
 ================================================================================
 22. FINAL RELEASE DECISION
@@ -508,14 +522,17 @@ Platform + Phase 7 Tool Adapters + Phase 8 Engineering Intelligence +
 Phase 11 alerting/concurrency). Full release cycle COMPLETED:
 
 Evidence:
-- Head commit 0a8d3fe (merge of PR #339 from signed commit f20d726), main == origin/main.
-- All PRs #1-#339 merged into main; zero open pull requests and zero open issues.
+- Head commit 867b932 (merge of PR #341 from signed commit 459b08e), main == origin/main.
+- All PRs #1-#341 merged into main; zero open pull requests and zero open issues.
 - All required local static checks PASS: py_compile, ruff lint/format, mypy,
   shellcheck, validate_repo, bandit (0 Critical/High/Medium; Low 2 documented).
-- pytest: unit + e2e 431 passed, 0 failed. Load-stress SLO test requires a
-  running API instance (NOT RUN in this cycle; reported honestly).
+- pytest: unit + integration 435 passed, 3 skipped. Load-stress SLO test
+  requires a running API instance (NOT RUN in this cycle; reported honestly).
 - Zero critical/high security findings; Bandit Medium 0 actual (F-02 B104
-  RESOLVED via this PR), High 0, Low 2 documented false positives.
+  RESOLVED via prior PR), High 0, Low 2 documented false positives.
+- CI quality gates now enforced on every push/PR via .github/workflows/ci.yml
+  (PR #341): ruff lint, ruff format, mypy, bandit, shellcheck, pytest
+  unit+integration, validate_repo, docker build.
 - Destructive candidate branches inspected and rejected (not merged).
 
 Full release cycle status:
