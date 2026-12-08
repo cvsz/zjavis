@@ -160,8 +160,8 @@ The deep audit covered, per the master prompt sections 5-7:
 - State machine: task state transitions enforced exclusively by the
   OrchestrationEngine; state not directly mutable via API.
 - Terminal adapter default: enabled=False (secure by default).
-- Listener host default 0.0.0.0 (documented for WSL2/Windows-11 cross-VM
-  access; overridable via JARVIS_HOST=127.0.0.1).
+- Listener host default 127.0.0.1 (secure by default; WSL2/cross-VM access
+  requires explicit JARVIS_HOST=0.0.0.0).
 
 No architectural violations or structural defects were found.
 
@@ -173,7 +173,7 @@ No architectural violations or structural defects were found.
 |----|----------|----------|----------|-------------|
 | F-01 | Low | Bandit B105 hardcoded-password-string | src/jarvis/auth/__init__.py:138 | FALSE POSITIVE — `"token_type": "bearer"` is the OAuth 2.0 bearer token type per RFC 6750, not a password. No change required. |
 | F-03 | Low | Bandit B105 hardcoded-password-string | src/jarvis/core/config.py:73 | INTENTIONAL, DOCUMENTED — dev default `dev-secret-change-me-in-production` with production fail-closed `_validate_production_secret` raising ValueError when used in production. No change required. |
-| F-02 | Medium | Bandit B104 hardcoded-bind-all-interfaces | src/jarvis/core/config.py:38 | INTENTIONAL, DOCUMENTED — default `0.0.0.0` so the API is reachable from Windows 11 through WSL2 Ubuntu 26.04. Overridable via `JARVIS_HOST=127.0.0.1`. Restrict to loopback in production if WSL2 cross-VM access is not required. No code change required; documented in config.py description and SECURITY.md. |
+| F-02 | Medium | Bandit B104 hardcoded-bind-all-interfaces | src/jarvis/core/config.py:38 | RESOLVED — default changed from `0.0.0.0` to `127.0.0.1` (loopback-only, secure by default). Operators who need WSL2/cross-VM access must explicitly set `JARVIS_HOST=0.0.0.0`. Documented in config.py description, SECURITY.md, README.md, .env.example, and javis-blueprint.md. |
 
 No Critical findings. No High findings. Zero release-blocking findings.
 
@@ -253,9 +253,9 @@ Bandit scan (`bandit -r src/jarvis`):
       OAuth 2.0 bearer token type constant (RFC 6750). FALSE POSITIVE.
   F-03 B105 src/jarvis/core/config.py:73 — dev default secret with production
       fail-closed ValueError guard. INTENTIONAL.
-  F-02 B104 src/jarvis/core/config.py:38 — default bind host 0.0.0.0 —
-      INTENTIONAL, documented for WSL2/Windows-11 cross-VM access; overridable
-      via JARVIS_HOST.
+  F-02 B104 src/jarvis/core/config.py:38 — default bind host changed from
+      0.0.0.0 to 127.0.0.1 — RESOLVED (secure-by-default loopback binding).
+      WSL2/cross-VM access requires explicit JARVIS_HOST=0.0.0.0.
 
 Security controls verified present (per AGENTS.md "zjavis security controls"):
 - Authentication: PBKDF2-HMAC-SHA256 (210k iterations), HMAC-SHA256 JWT.

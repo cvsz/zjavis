@@ -304,7 +304,7 @@ Report security vulnerabilities through [GitHub private vulnerability reporting]
 |----------|------|---------|----------|-------------|
 | `JARVIS_APP_ENV` | string | `development` | No | Deployment environment |
 | `JARVIS_LOG_LEVEL` | string | `info` | No | Log level |
-| `JARVIS_HOST` | string | `0.0.0.0` | No | Bind host |
+| `JARVIS_HOST` | string | `127.0.0.1` | No | Bind host |
 | `JARVIS_PORT` | int | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | bool | `false` | No | Debug mode |
 | `JARVIS_WORKERS` | int | `1` | No | Number of worker processes |
@@ -359,8 +359,9 @@ installation guide:
 - [`scripts/setup-wsl2.sh`](scripts/setup-wsl2.sh) — WSL2 Ubuntu setup
   (run inside Ubuntu)
 
-JARVIS binds to `0.0.0.0` by default so the API is reachable from Windows 11
-through WSL2 at `http://<wsl2-ip>:8000`.
+JARVIS binds to `127.0.0.1` by default (secure by default). For Windows 11
+through WSL2 access, set `JARVIS_HOST=0.0.0.0` and the API will be reachable
+at `http://<wsl2-ip>:8000`.
 
 
 ### Local Development
@@ -384,12 +385,13 @@ alembic upgrade head
 # Run the application
 PYTHONPATH=src python3 -m jarvis
 
-> **WSL2 / Windows 11 access:** The default `JARVIS_HOST=0.0.0.0` binds to all
-> interfaces, so the API is reachable from Windows 11 through WSL2 Ubuntu 26.04
-> at `http://<wsl2-ip>:8000` (e.g. `http://172.20.x.x:8000`). Get the WSL2 IP
-> with `ip addr show eth0` inside Ubuntu, or `wsl --ipconfig` from PowerShell.
-> Do not use `127.0.0.1` — it only binds to the loopback interface inside the
-> WSL2 VM and is not reachable from Windows.
+> **WSL2 / Windows 11 access:** The default `JARVIS_HOST=127.0.0.1` binds to
+> loopback only (secure by default). To reach the API from Windows 11 through
+> WSL2 Ubuntu 26.04, set `JARVIS_HOST=0.0.0.0` in `.env`; the API will be
+> reachable at `http://<wsl2-ip>:8000` (e.g. `http://172.20.x.x:8000`). Get the
+> WSL2 IP with `ip addr show eth0` inside Ubuntu, or `wsl --ipconfig` from
+> PowerShell. Do not use `127.0.0.1` for cross-VM access — it only binds to the
+> loopback interface inside the WSL2 VM and is not reachable from Windows.
 
 # Or with Docker Compose
 docker-compose up --build
