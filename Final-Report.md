@@ -412,7 +412,11 @@ verified core and are not claimed as production-ready.
 | CREATE PR | PASS | PR #493 created: https://github.com/cvsz/zjavis/pull/493 |
 | INDEPENDENT REVIEW | PASS | `policedbc` reviewed and approved PR #493 (`gh pr review --approve`) |
 | APPROVE | PASS | Independent approval by `policedbc` (distinct account, code-owner review satisfied) |
-| MERGE | BLOCKED | `gh pr merge --merge --delete-branch` blocked by branch protection: unresolved review conversation thread (`required_conversation_resolution`); no `--admin` bypass used |
+| MERGE | BLOCKED | PR #493: `gh pr merge --merge --delete-branch` blocked by branch
+  protection: `required_conversation_resolution` — unresolved review
+  conversation threads (code-review bot findings) cannot be cleared via the
+  available API (`resolvePullRequestReviewThread` mutation not present in this
+  schema). No `--admin` bypass used; branch protection respected. |
 | POST-MERGE VERIFY | NOT RUN | Pending successful merge |
 | REPORT | PASS | This Final-Report.md |
 
