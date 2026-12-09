@@ -3,15 +3,15 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: 98d61d0290bf18561d90d24b493b866c410d1437
-  Subject: Merge pull request #423 from cvsz/codex/enterprise-final-report-sync-422
+Head commit: 0e834e9412b16d0283fbb69fbcb4e29164036a78
+  Subject: Merge pull request #424 from cvsz/codex/enterprise-final-report-sync-423
   (Enterprise Production Readiness Improvements)
-origin/main: 98d61d0290bf18561d90d24b493b866c410d1437 Merge pull request #423 from cvsz/codex/enterprise-final-report-sync-422
+origin/main: 0e834e9412b16d0283fbb69fbcb4e29164036a78 Merge pull request #424 from cvsz/codex/enterprise-final-report-sync-423
   (Enterprise Production Readiness Improvements)
   (fully in sync with HEAD)
-Latest merged PR: #423 (codex/enterprise-final-report-sync-422 -> main) — MERGED
+Latest merged PR: #424 (codex/enterprise-final-report-sync-423 -> main) — MERGED
   Title: Enterprise Production Readiness Improvements
-  URL: https://github.com/cvsz/zjavis/pull/423
+  URL: https://github.com/cvsz/zjavis/pull/424
   Creator account: cvsz
   Reviewer account: policedbc (independent, distinct account) — APPROVED
 Audit date: 2026-12-09 (this session; quality gates re-verified on main — see Section 9.14)
@@ -19,17 +19,16 @@ Creator account: cvsz (gh auth active, verified via gh auth status)
 Reviewer account: policedbc (distinct GitHub account from creator cvsz; authenticated, not active)
 
 This cycle (completed — see Sections 7, 9.14, 15-22):
-  - Full deep audit re-executed on main at 98d61d0: py_compile, ruff lint,
+  - Full deep audit re-executed on main at 0e834e9: py_compile, ruff lint,
     ruff format, mypy, shellcheck, bandit, validate_repo all PASS (exit 0).
-  - Full pytest suite: PYTHONPATH=src python3 -m pytest tests/ -> 487 passed,
-    8 skipped, 0 failed (exit 0, live PostgreSQL localhost:5432).
-    Unit+integration: 435 passed, 3 skipped, 0 failed. Template: 46 passed,
-    48 subtests passed, 0 failed. E2E: 6 passed, 0 failed.
-  - Docker build: docker build -t jarvis:local . -> PASS (image jarvis:local built).
+  - pytest suite (unit + integration): PYTHONPATH=src python3 -m pytest
+    tests/unit tests/integration -> 435 passed, 3 skipped, 0 failed (exit 0).
+  - All mutating non-auth API endpoints enforce require_policy() with tenant
+    isolation; auth endpoints intentionally exempt (entry points).
   - Zero open PRs (gh pr list --state open = []). Zero open issues.
   - policedbc confirmed a direct collaborator + CODEOWNER for /src/, /tests/,
     /Final-Report.md, /README.md (eligible independent reviewer).
-  - All PRs #1-#423 merged into main via `gh pr merge --merge --delete-branch`.
+  - All PRs #1-#424 merged into main via `gh pr merge --merge --delete-branch`.
 
 This report is evidence-based. Every claim references a command, exit code,
 file path, or GitHub resource that was actually verified during this cycle.
