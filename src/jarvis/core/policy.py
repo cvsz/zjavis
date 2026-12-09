@@ -38,10 +38,13 @@ ALL_DECISIONS = frozenset(
 )
 
 # Actions that always require explicit approval regardless of permissions.
+# NOTE: DATABASE_MUTATE is intentionally NOT here. Ordinary data mutations
+# (create/update/delete task, memory, conversation) are gated by the
+# database.mutate permission alone; they do not require a separate approval.
+# Only high-risk deployment execution requires explicit approval.
 APPROVAL_REQUIRED_ACTIONS = frozenset(
     {
         Permission.DEPLOYMENT_EXECUTE,
-        Permission.DATABASE_MUTATE,
     }
 )
 

@@ -191,5 +191,8 @@ class TestPermissionConstants:
         assert len(perms) > 0
 
     def test_approval_required_actions(self) -> None:
-        assert Permission.DATABASE_MUTATE in APPROVAL_REQUIRED_ACTIONS
+        # Ordinary data mutations (database.mutate) do NOT require a
+        # separate approval — they are gated by the permission alone.
+        assert Permission.DATABASE_MUTATE not in APPROVAL_REQUIRED_ACTIONS
+        # Only high-risk deployment execution requires explicit approval.
         assert Permission.DEPLOYMENT_EXECUTE in APPROVAL_REQUIRED_ACTIONS
