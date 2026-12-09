@@ -62,6 +62,11 @@ jobs:
           JARVIS_DATABASE_URL: postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis
           JARVIS_APP_SECRET: ci-secret-key-for-testing-only
 
+      - name: Template tests
+        run: PYTHONPATH=src python3 -m pytest tests/test_*.py
+        env:
+          JARVIS_APP_SECRET: ci-secret-key-for-testing-only
+
       - name: Check for common secret file names
         shell: bash
         run: |
