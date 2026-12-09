@@ -91,10 +91,8 @@ class GitToolAdapter(BaseToolAdapter):
         subcommand = args[0] if args else ""
 
         # Allow global flags (e.g. --version, --help) and read-only subcommands.
-        if subcommand.startswith("-"):
-            # Global flags are safe read-only operations
-            pass
-        elif subcommand not in READ_ONLY_GIT_COMMANDS:
+        # Block anything that is neither a global flag nor a read-only subcommand.
+        if not subcommand.startswith("-") and subcommand not in READ_ONLY_GIT_COMMANDS:
             return ToolResult(
                 success=False,
                 error=f"Git subcommand not permitted (read-only adapter): {subcommand}",
