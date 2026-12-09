@@ -278,8 +278,8 @@ build: ## Run compilation check on all Python scripts
 .PHONY: docker-build
 docker-build: ## Build Docker image
 	@printf '$(BLUE)==> Building Docker image...$(RESET)\n'
-	@docker build -t ztemplate:local .
-	@printf '$(GREEN)Docker image built: ztemplate:local$(RESET)\n'
+	@docker build -t jarvis:local .
+	@printf '$(GREEN)Docker image built: jarvis:local$(RESET)\n'
 
 .PHONY: docker-test
 docker-test: docker-build ## Build and test Docker image
