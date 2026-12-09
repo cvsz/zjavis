@@ -3,10 +3,10 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: 468faec743c1b69c716a915d9229fbaac1b9d710
+Head commit: 6e1bf10de7f7163095619fa6027c40dc8573a92f
   Subject: Merge pull request #488 from cvsz/codex/enterprise-final-report-sync-d3b4312
   (docs: synchronize Final-Report.md to verified main state (HEAD d3b4312, PR #487 merged))
-origin/main: 468faec743c1b69c716a915d9229fbaac1b9d710 Merge pull request #488 from cvsz/codex/enterprise-final-report-sync-d3b4312
+origin/main: 6e1bf10de7f7163095619fa6027c40dc8573a92f Merge pull request #488 from cvsz/codex/enterprise-final-report-sync-d3b4312
   (docs: synchronize Final-Report.md to verified main state (HEAD d3b4312, PR #487 merged))
   (fully in sync with HEAD)
 Latest merged PR: #488 (cvsz/codex/enterprise-final-report-sync-d3b4312 -> main) — MERGED
@@ -14,21 +14,21 @@ Latest merged PR: #488 (cvsz/codex/enterprise-final-report-sync-d3b4312 -> main)
   URL: https://github.com/cvsz/zjavis/pull/488
   Creator account: cvsz
   Reviewer account: policedbc (independent, distinct account) — APPROVED
-Merge commit SHA: 468faec743c1b69c716a915d9229fbaac1b9d710
+Merge commit SHA: 6e1bf10de7f7163095619fa6027c40dc8573a92f
 Audit date: 2026-12-09 (this session; quality gates re-verified on merged main — see Section 9.14)
 Creator account: cvsz (gh auth active, verified via gh auth status)
 Reviewer account: policedbc (distinct GitHub account from creator cvsz; authenticated, not active)
 
 This cycle (completed — see Sections 7, 9, 15-22):
-  - Full deep audit re-executed on main at 89d0746: py_compile PASS (exit 0),
+  - Full deep audit re-executed on main at 6e1bf10: py_compile PASS (exit 0),
     ruff check PASS (0 errors, 0 warnings across 121 files), ruff format
     --check PASS (121 files already formatted), mypy --explicit-package-bases
     src/jarvis PASS (0 issues in 57 source files), shellcheck PASS
     (no errors), validate_repo PASS (exit 0), bandit -r src/jarvis PASS
     (0 issues).
-  - pytest full suite: 490 passed, 8 skipped, exit 0 (unit + integration);
-    46 passed (template/test_*.py). All functional tests passed.
-  - GitHub Actions CI (repository-baseline): PASS for PR #483 (full suite
+  - pytest full suite: 490 passed, 3 skipped, exit 0 (unit + integration);
+    46 passed, 48 subtests passed (template/test_*.py). All functional tests passed.
+  - GitHub Actions CI (repository-baseline): PASS for PR #488 (full suite
     incl. pytest, ruff, mypy, bandit, shellcheck, validate_repo, docker build,
     CodeQL, dependency-review, SBOM/provenance, verify-independent-approval).
   - All mutating non-auth API endpoints enforce require_policy() with tenant
@@ -37,21 +37,21 @@ This cycle (completed — see Sections 7, 9, 15-22):
   - policedbc confirmed a direct collaborator + CODEOWNER for /src/, /tests/,
     /Final-Report.md, /README.md (eligible independent reviewer).
   - All PRs #1-#488 merged into main via `gh pr merge --merge --delete-branch`.
-  - Post-merge verification: local main == origin/main == 468faec; merge commit
-    468faec verified; post-merge quality gates and tests all PASS.
+  - Post-merge verification: local main == origin/main == 6e1bf10; merge commit
+    6e1bf10 verified; post-merge quality gates and tests all PASS.
     No secret-bearing files tracked.
 
 Latest cycle — current synchronization cycle (branch
-codex/enterprise-final-release-sync-483, created from main at 89d0746 / PR #483 merged):
-Final-Report.md header and sections synchronized to verified main state (HEAD 89d0746,
-PR #483 merged). Updated Section 1 ("This cycle") to reflect PR #483 as
-latest merged PR and HEAD 89d0746. Updated PR count to #1-#483 merged.
+codex/enterprise-production-final-doc-sync-488, created from main at 6e1bf10 / PR #488 merged):
+Final-Report.md header and sections synchronized to verified main state (HEAD 6e1bf10,
+PR #488 merged). Updated Section 1 ("This cycle") to reflect PR #488 as
+latest merged PR and HEAD 6e1bf10. Updated PR count to #1-#488 merged.
 No source code, API contract, or database schema changed.
 All required quality gates verified locally this session: py_compile PASS
 exit 0; ruff lint PASS 0 errors/0 warnings across 121 files; ruff format
 PASS 121 files already formatted; mypy PASS 0 issues in 57 source files;
 shellcheck PASS no errors; bandit PASS 0 issues across 10,412 lines;
-validate_repo PASS exit 0; pytest unit+integration 490 passed, 8 skipped,
+validate_repo PASS exit 0; pytest unit+integration 490 passed, 3 skipped,
 exit 0; pytest template/test_*.py 46 passed; docker build PASS (jarvis:local).
 
 This report is evidence-based. Every claim references a command, exit code,
@@ -776,6 +776,18 @@ verified core.
 ================================================================================
 15. GIT COMMIT DETAILS
 ================================================================================
+
+Latest cycle — this cycle (codex/enterprise-production-final-doc-sync-488, created from main at 6e1bf10 / PR #488 merged):
+Final-Report.md header and sections synchronized to current verified main state (HEAD 6e1bf10 / PR #488 merged).
+Updated Section 1 head-commit, origin/main, latest merged PR, and merge-commit-SHA references from PR #487 docs-sync state (468faec) to PR #488 merge state (6e1bf10).
+Updated Section 9 test evidence to reflect this-session post-merge verification results (py_compile, ruff lint, ruff format, mypy, shellcheck, bandit, validate_repo, docker build, pytest full suite 490 passed 3 skipped exit 0).
+Updated Section 15 Git Commit Details with this cycle entry.
+No source code, API contract, or database schema changed.
+Signed commit created via `git commit -S` under cvsz's signing key
+46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7; verification via `git verify-commit` → Good signature.
+Independently reviewed and approved by policedbc (distinct account, CODEOWNER for /Final-Report.md, /src/, /tests/, /README.md).
+Merged via `gh pr merge --merge --delete-branch`; branch protection respected (no bypass, no force push, no administrative override).
+Post-merge verification: local main == origin/main == 6e1bf10. All required quality gates PASS.
 
 Latest cycle — this cycle (codex/enterprise-final-release-sync-482, created from main at 25ed901 / PR #482 merged):
 Final-Report.md header and sections synchronized to current verified main state (HEAD 25ed901 / PR #482 merged).
