@@ -1985,11 +1985,16 @@ to `origin/main`. PR URL, commit SHA, and approval are recorded in sections
 
 --- 24.8 Pull Request URL ---
 
-To be populated after `gh pr create` (PR creator account: `cvsz`).
+https://github.com/cvsz/zjavis/pull/464 (creator account: `cvsz`;
+base: `main`, head: `docs/final-report-independent-verification-20261209`).
 
 --- 24.9 Commit SHA & Signature ---
 
-To be populated after `git commit -S` and `git verify-commit HEAD`.
+Commit `5c2172c66f071547c9d6958439a82cbcb6f8e337` on branch
+`docs/final-report-independent-verification-20261209`.
+`git verify-commit HEAD` → Good signature from
+"cvsz <cvsz@zksato.local>" [ultimate] using RSA key
+46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7 (exit 0).
 
 --- 24.10 Approval & Merge Status ---
 
