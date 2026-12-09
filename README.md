@@ -11,7 +11,7 @@
 [![Build Status](https://img.shields.io/github/actions/workflow/status/cvsz/zjavis/ci.yml?branch=main&label=CI)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
 [![Security Scan](https://img.shields.io/github/actions/workflow/status/cvsz/zjavis/codeql.yml?branch=main&label=CodeQL)](https://github.com/cvsz/zjavis/security/code-scanning)
 [![Dependency Review](https://img.shields.io/github/actions/workflow/status/cvsz/zjavis/dependency-review.yml?branch=main&label=Dependency%20Review)](https://github.com/cvsz/zjavis/pulls?q=is%3Apr+label%3Adependency-review)
-[![Tests](https://img.shields.io/badge/tests-435%20passing%2F3%20skipped-yellow)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-480%20passing%2F0%20failed-green)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-72%25-yellow)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
