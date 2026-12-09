@@ -416,8 +416,8 @@ verified core and are not claimed as production-ready.
 | APPROVE | PASS | Independent approval by `policedbc` (distinct account, code-owner review satisfied) |
 | MERGE | PASS | PR #495 merged into `main` via `gh pr merge --merge --delete-branch`.
   Branch protection respected: no bypass, no force push, no admin override.
-  Required independent approval obtained before merge. Merge commit e870c3c. |
-| POST-MERGE VERIFY | PASS | All 11 steps PASS: main == origin/main == e870c3c, merge commit verified,
+  Required independent approval obtained before merge. Merge commit 5056537. |
+| POST-MERGE VERIFY | PASS | All 11 steps PASS: main == origin/main == 5056537, merge commit verified,
   quality gates (py_compile, ruff, mypy, shellcheck, bandit, validate_repo)
   all PASS, tests passed. |
 | REPORT | PASS | This Final-Report.md |
@@ -438,8 +438,8 @@ verified core and are not claimed as production-ready.
   `gh pr review --approve`; distinct account; `verify-independent-approval`
   check PASS)
 - [x] No false success claims (BLOCKED/NOT RUN items honestly reported)
-- [x] Final state matches actual repository state (`main` at `e870c3c`, PR
-  #494 MERGED, all PRs #1-#494 merged)
+- [x] Final state matches actual repository state (`main` at `5056537`, PR
+  #495 MERGED, all PRs #1-#495 merged)
 - [x] No bypass of branch protection (no `--admin`, `--force`, force-push;
   enforce admins respected)
 
