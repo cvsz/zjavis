@@ -1,0 +1,18 @@
+# Cloudflare Tunnel configuration for core.zeaz.dev
+# Place at: /etc/cloudflared/config.yml
+# Run: cloudflared tunnel create core-zeaz-tunnel
+#      cloudflared tunnel route dns core-zeaz-tunnel core.zeaz.dev
+#      cloudflared service install
+
+tunnel: REPLACE_ME_WITH_CORE_TUNNEL_ID
+credentials-file: /etc/cloudflared/REPLACE_ME_WITH_CORE_TUNNEL_ID.json
+
+ingress:
+  - hostname: core.zeaz.dev
+    service: http://127.0.0.1:8000
+  - hostname: www.core.zeaz.dev
+    service: http://127.0.0.1:8000
+  - service: http_status:404
+
+# Metrics (optional)
+metrics: 127.0.0.1:39215
