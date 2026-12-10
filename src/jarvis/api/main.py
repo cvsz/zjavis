@@ -7,6 +7,7 @@ endpoints, authentication routes, and global error handling.
 from __future__ import annotations
 
 import time
+import uuid
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, status
@@ -71,6 +72,20 @@ def _check_rate_limit(key: str) -> bool:
     return True
 
 
+def _get_or_create_request_id(request: Request) -> str:
+    """Return the inbound ``X-Request-ID`` or generate a new correlation ID.
+
+    Clients may supply an ``X-Request-ID`` to correlate a request across
+    services; when absent, a fresh ID is generated so every request is
+    traceable end to end. The ID is echoed back on the response so clients
+    can match requests to responses.
+    """
+    request_id = request.headers.get("x-request-id")
+    if request_id:
+        return request_id.strip()
+    return uuid.uuid4().hex
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application.
 
@@ -122,6 +137,9 @@ def create_app() -> FastAPI:
     async def security_and_metrics_middleware(
         request: Request, call_next: Callable[[Request], Awaitable[JSONResponse]]
     ) -> JSONResponse:
+        # Correlation ID for end-to-end request traceability.
+        request_id = _get_or_create_request_id(request)
+
         # Rate limiting (applies to all endpoints except health/metrics)
         path = request.url.path
         if path not in ("/health", "/ready", "/metrics"):
@@ -136,6 +154,7 @@ def create_app() -> FastAPI:
                     },
                     headers={
                         "Retry-After": str(_RATE_LIMIT_WINDOW_SECONDS),
+                        "X-Request-ID": request_id,
                     },
                 )
 
@@ -154,6 +173,7 @@ def create_app() -> FastAPI:
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Content-Security-Policy"] = "default-src 'self'"
+        response.headers["X-Request-ID"] = request_id
         return response
 
     # Metrics endpoint for Prometheus scraping.
