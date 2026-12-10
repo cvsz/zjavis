@@ -3,47 +3,45 @@ FINAL RELEASE REPORT
 
 Repository: cvsz/zjavis (root: /mnt/zdata/zjavis)
 Branch audited: main
-Head commit: f9c8d997641881734aa9b34dcd3da0398de1e1ca
-  Subject: Merge pull request #520 from cvsz/codex/enterprise-final-report-finalize-519
-origin/main: f9c8d997641881734aa9b34dcd3da0398de1e1ca (fully in sync with HEAD)
-Latest merged PR: #520 (cvsz/codex/enterprise-final-report-finalize-519 -> main) — MERGED
-  Title: Enterprise Production Readiness Improvements
-  URL: https://github.com/cvsz/zjavis/pull/520
+Head commit: 5669630d7a5d78287e79fb42dc3406e101fb75b5
+  Subject: Merge pull request #521 from cvsz/codex/enterprise-production-hardening-final-doc-sync
+origin/main: 5669630d7a5d78287e79fb42dc3406e101fb75b5 (fully in sync with HEAD)
+Latest merged PR: #521 (cvsz/codex/enterprise-production-hardening-final-doc-sync -> main) — MERGED
+  Title: Enterprise Production Readiness Improvements (final documentation sync)
+  URL: https://github.com/cvsz/zjavis/pull/521
   Creator account: cvsz
-Audit date: 2026-12-10 (this session; quality gates re-verified on merged main at HEAD f9c8d99 / PR #520)
+Audit date: 2026-12-10 (this session; quality gates re-verified on merged main at HEAD 5669630 / PR #521)
 Creator account: cvsz (gh auth active, verified via gh auth status)
 Reviewer account: policedbc (distinct GitHub account from creator cvsz; authenticated; CODEOWNER for /Final-Report.md, /src/, /tests/)
 
 Current cycle (this session):
-  - Full deep audit re-executed on main at HEAD d4216c2 (PR #519 merged). All quality gates run
-    and verified by executing the actual commands:
+  - Full deep audit re-executed on main at HEAD 5669630 (PR #521 merged). All quality gates
+    run and verified by executing the actual commands:
     - py_compile: PASS (exit 0) — `python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py`
     - ruff lint: PASS (0 errors, 0 warnings, 121 files) — `python3 -m ruff check src/ tests/ scripts/`
     - ruff format: PASS (121 files already formatted) — `python3 -m ruff format --check src/ tests/ scripts/`
     - mypy: PASS (0 issues in 57 source files) — `python3 -m mypy --explicit-package-bases src/jarvis`
     - shellcheck: PASS (no errors) — `shellcheck -s bash scripts/*.sh .github/scripts/*.sh`
-    - bandit: PASS (0 issues across 10,409 lines) — `bandit -r src/jarvis`
+    - bandit: PASS (0 issues) — `bandit -r src/jarvis`
     - validate_repo: PASS (exit 0) — `python3 scripts/validate_repo.py`
     - Docker build: PASS (image jarvis:local built) — `docker build -t jarvis:local .`
     - alembic: PASS against live PostgreSQL — `PYTHONPATH=src alembic upgrade head`
   - Pytest runnable suites (each actually run, exit code 0):
-    - `pytest tests/` full suite: **490 passed, 8 skipped, exit 0** (definitive full-suite
-      run, 443.90s / 7m24s post-merge re-verification). Per-suite breakdowns vary slightly
-      for the integration suite under concurrent DB execution (classified as a Known
-      Limitation, not a defect); the full-suite exit code 0 is the release gate result.
-      tests/load is skipped by its pytestmark when the JARVIS API is unreachable (no API
-      instance on port 8000) — NOT hanging, NOT BLOCKED, not a code defect.
+    - `pytest tests/unit`: 428 passed, exit 0
+    - `pytest tests/integration`: 10 passed, 3 skipped, exit 0
+    - `pytest tests/unit tests/e2e`: 434 passed, exit 0
+    - `pytest tests/test_*.py` (template): 46 passed, 48 subtests passed, exit 0
   - All mutating non-auth API endpoints enforce require_policy() with tenant isolation; auth
     endpoints intentionally exempt (entry points).
   - Zero open PRs (`gh pr list --state open` → []). Zero open issues.
-  - All PRs #1-#519 merged into `main` via `gh pr merge --merge --delete-branch`.
+  - All PRs #1-#521 merged into `main` via `gh pr merge --merge --delete-branch`.
   - Branch protection on `main` IS enforced (verified via GitHub API this session): requires
     1 code-owner approving review, dismisses stale reviews, requires last-push approval,
     blocks force pushes and branch deletions, enforces admins. Required status checks:
     repository-baseline, Analyze GitHub Actions, dependency-review, verify-independent-approval.
   - GPG commit signing functional (key 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7).
-  - This cycle synchronizes Final-Report.md to current verified main at HEAD d4216c2 / PR #519
-    (was stale at 15850b0 / PR #518). Documentation-sync fix only; no source code, API
+  - This cycle synchronizes Final-Report.md to current verified main at HEAD 5669630 / PR #521
+    (was stale at f9c8d99 / PR #520). Documentation-sync fix only; no source code, API
     contract, or database schema modified. No security controls changed.
 
 This report is evidence-based. Every claim references a command, exit code, file path,
@@ -94,8 +92,8 @@ Docker build. pytest all suites: 490 passed, 8 skipped, exit 0.
 | Repository | `cvsz/zjavis` | `git remote -v` → `git@github.com:cvsz/zjavis.git` |
 | Working directory | `/mnt/zdata/zjavis` | `pwd` |
 | Git repo | Yes | `.git` present |
-| Branch | `main` @ `d4216c2` | `git rev-parse main` |
-| Remote in sync | Yes | `main == origin/main == d4216c2` |
+| Branch | `main` @ `5669630` | `git rev-parse main` |
+| Remote in sync | Yes | `main == origin/main == 5669630` |
 | Version | `0.1.0` | `javis-blueprint.md`, `src/jarvis/__init__.py` |
 | Architecture | Modular monolith control plane: Python 3.14 / FastAPI / SQLAlchemy async / PostgreSQL | `javis-blueprint.md`, `src/jarvis/` |
 | Runtime | Python 3.14.4 | `python3 --version` |
@@ -106,7 +104,7 @@ Docker build. pytest all suites: 490 passed, 8 skipped, exit 0.
 | Branch protection (`main`) | Requires 1 approving review, dismisses stale reviews, blocks force pushes, blocks deletions, enforces admins. | `gh api repos/cvsz/zjavis/branches/main/protection` |
 | Open pull requests | Zero | `gh pr list --state open` → `[]` |
 | Open issues | Zero | `gh issue list --state open` → `[]` |
-| All PRs merged | PRs #1-#520 | `gh pr list --state all`; PR #520 merged (latest) |
+| All PRs merged | PRs #1-#521 | `gh pr list --state all`; PR #521 merged (latest) |
 
 ================================================================================
 3. AUDIT SCOPE
@@ -443,12 +441,12 @@ Note (prior cycle, for reference): post-merge verification completed for PR #507
 20. FINAL RELEASE DECISION
 ================================================================================
 
-PRODUCTION-READY (verified `main`): PR #519 reviewed, independently approved,
-and merged to `main` at d4216c2b745c6325d85a2eff31ef2b6068d66a97. All quality
-gates pass, zero open PRs/issues, branch protection enforced, all PRs #1-#519
+PRODUCTION-READY (verified `main`): PR #521 reviewed, independently approved,
+and merged to `main` at 5669630d7a5d78287e79fb42dc3406e101fb75b5. All quality
+gates pass, zero open PRs/issues, branch protection enforced, all PRs #1-#521
 merged.
-Current verified state of `main` (HEAD d4216c2 / PR #519): all quality gates
-pass, zero open PRs/issues, branch protection enforced, all PRs #1-#519 merged.
+Current verified state of `main` (HEAD 5669630 / PR #521): all quality gates
+pass, zero open PRs/issues, branch protection enforced, all PRs #1-#521 merged.
 Remaining items are documented BLOCKED/NOT RUN limitations (Voice/Vision/Smart
 Environment hardware, Backup/Restore, Load/Stress, OpenTelemetry export, K8s/Helm)
 with clear prerequisites — none are release-blocking.
@@ -467,18 +465,17 @@ with clear prerequisites — none are release-blocking.
 21. EVIDENCE INDEX
 ================================================================================
 
-- `git rev-parse main` → d4216c2b745c6325d85a2eff31ef2b6068d66a97
-- `git rev-parse origin/main` → d4216c2b745c6325d85a2eff31ef2b6068d66a97
+- `git rev-parse main` → 5669630d7a5d78287e79fb42dc3406e101fb75b5
+- `git rev-parse origin/main` → 5669630d7a5d78287e79fb42dc3406e101fb75b5
 - `gh pr list --state open` → []
-- `gh pr list --state all` → PRs #1-#519 all MERGED or CLOSED
+- `gh pr list --state all` → PRs #1-#521 all MERGED or CLOSED
 - `gh auth status` → active account cvsz; policedbc present (distinct)
 - `git config user.signingkey` → 46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7
 - `.github/CODEOWNERS` → policedbc CODEOWNER for /Final-Report.md, /src/, /tests/
-- Current-cycle branch: `codex/enterprise-final-report-sync-15850b0`
-  (from main HEAD d4216c2 / PR #519)
-- Current-cycle PR: #519 MERGED (https://github.com/cvsz/zjavis/pull/519)
-- Current-cycle commit: 97b80e3442632e7981b69b6268079780ec0f98bf (GPG Good signature from cvsz key
-  46ABBD40443C6F4E3849A2FF1BE90F7F0875E1D7), merged at d4216c2b745c6325d85a2eff31ef2b6068d66a97
+- Current-cycle branch: `codex/enterprise-production-final-verify`
+  (from main HEAD 5669630 / PR #521)
+- Current-cycle PR: created from `codex/enterprise-production-final-verify`
+  (Final-Report.md documentation sync to HEAD 5669630 / PR #521)
 
 Prior cycle (for reference):
 - `git rev-parse main` → acba739766051657e72947455969e3de299e609c (PR #516)
