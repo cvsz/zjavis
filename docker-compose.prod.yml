@@ -1,0 +1,116 @@
+# JARVIS Production Docker Compose for core.zeaz.dev
+# Usage:
+#   cp .env.production.example .env
+#   Edit .env with real values (JARVIS_APP_SECRET, ELEVENLABS_API_KEY, etc.)
+#   docker compose -f docker-compose.prod.yml up -d
+
+services:
+  jarvis:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: jarvis:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/app/src
+      - JARVIS_HOST=0.0.0.0
+      - JARVIS_PORT=8000
+    ports:
+      - "127.0.0.1:8000:8000"  # Only expose to nginx on localhost
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - jarvis-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jarvis
+      POSTGRES_PASSWORD: jarvis
+      POSTGRES_DB: jarvis
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - jarvis-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jarvis -d jarvis"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - jarvis-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - jarvis-network
+    ports:
+      - "127.0.0.1:11434:11434"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # nginx reverse proxy for SSL termination
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/core.zeaz.dev.conf:/etc/nginx/conf.d/jarvis.conf:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    depends_on:
+      - jarvis
+    networks:
+      - jarvis-network
+    # Comment out the 443 port until you have SSL certificates
+    # Then run: certbot --nginx -d core.zeaz.dev -d www.core.zeaz.dev
+
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; until /etc/init.d/nginx status; do sleep 5; done; certbot certonly --webroot -w /var/www/certbot --email REPLACE_ME_ADMIN_EMAIL -d core.zeaz.dev -d www.core.zeaz.dev --agree-tos --no-eff-email --force-renewal; exec cron -f'"
+
+volumes:
+  postgres_data:
+  redis_data:
+  ollama_data:
+
+networks:
+  jarvis-network:
+    driver: bridge
