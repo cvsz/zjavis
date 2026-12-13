@@ -24,10 +24,12 @@ services:
     command: redis-server --requirepass ${ZJAVIS_REDIS_PASSWORD:?set in .env}
     ports:
       - "6379:6379"
+    environment:
+      REDISCLI_AUTH: ${ZJAVIS_REDIS_PASSWORD:?set in .env}
     volumes:
       - jarvis_redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${ZJAVIS_REDIS_PASSWORD:?set in .env}", "ping"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
