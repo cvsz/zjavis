@@ -32,11 +32,11 @@ services:
       start_period: 40s
 
   postgres:
-    image: postgres:15-alpine
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: jarvis
-      POSTGRES_PASSWORD: jarvis
+      POSTGRES_PASSWORD: ${ZJAVIS_POSTGRES_PASSWORD:?set in .env}
       POSTGRES_DB: jarvis
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -52,13 +52,13 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --requirepass ${ZJAVIS_REDIS_PASSWORD:?set in .env}
     volumes:
       - redis_data:/data
     networks:
       - jarvis-network
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${ZJAVIS_REDIS_PASSWORD:?set in .env}", "ping"]
       interval: 30s
       timeout: 10s
       retries: 3
