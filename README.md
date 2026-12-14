@@ -24,7 +24,7 @@
 [![Phase 1 Core Platform](https://img.shields.io/badge/Phase%201-COMPLETE-brightgreen)](javis-blueprint.md)
 [![Phase 7 Tool Integration](https://img.shields.io/badge/Phase%207-IMPLEMENTED-brightgreen)](javis-blueprint.md)
 [![Phase 8 Engineering Intel](https://img.shields.io/badge/Phase%208-IMPLEMENTED-brightgreen)](javis-blueprint.md)
-[![Voice/Vision/SmartEnv](https://img.shields.io/badge/Voice%2FVision%2FSmartEnv-PARTIAL-yellow)](docs/roadmap.md)
+[![Voice/Vision/SmartEnv](https://img.shields.io/badge/Voice%2FVision%2FSmartEnv-PARTIAL-yellow)](ROADMAP.md)
 [![Phase 10 Dashboard/CLI](https://img.shields.io/badge/Phase%2010-CLI%20IMPLEMENTED-yellow)](javis-blueprint.md)
 
 </div>
