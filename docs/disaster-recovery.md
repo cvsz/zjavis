@@ -32,7 +32,7 @@ restore drill is automated via `scripts/drill_restore.py`.
 pg_isready -h "$PGHOST" -p "$PGPORT"
 
 # 2. Restore from latest backup to a fresh PostgreSQL instance
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@drill-host:5432/jarvis" \
+JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@drill-host:5432/jarvis" \
   python3 scripts/drill_restore.py
 
 # 3. Point the application at the restored database
@@ -65,12 +65,12 @@ docker run --name jarvis-dr-pg \
   -e POSTGRES_DB=jarvis -p 5432:5432 -d postgres:16-alpine
 
 # 2. Restore from the last known-good backup
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis" \
+JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis" \
   python3 scripts/restore_db.py \
   --backup /backups/jarvis-db-YYYYMMDD-HHMMSS.dump
 
 # 3. Run Alembic migrations to head
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis" \
+JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis" \
   alembic upgrade head
 ```
 
@@ -100,7 +100,7 @@ curl -f http://localhost:8000/ready
 df -h /backups
 
 # 2. Retry backup with verbose output
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis" \
+JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis" \
   python3 scripts/backup_db.py --output /backups/jarvis-db-retry.dump
 
 # 3. Verify the retry backup

@@ -60,7 +60,7 @@ jobs:
         run: |
           # Generate ephemeral CI-only test values (not production secrets).
           echo "JARVIS_APP_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" >> $GITHUB_ENV
-          echo "CI_DB_PASSWORD=jarvis" >> $GITHUB_ENV
+          echo "CI_DB_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(16))')" >> $GITHUB_ENV
 
       - name: Unit + integration tests
         run: PYTHONPATH=src python3 -m pytest tests/unit tests/integration

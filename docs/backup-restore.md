@@ -136,7 +136,7 @@ pg_restore -h localhost -p 5432 -U jarvis -d jarvis \
 ### 3. Run migrations
 
 ```bash
-export JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis"
+export JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis"
 alembic upgrade head
 ```
 
