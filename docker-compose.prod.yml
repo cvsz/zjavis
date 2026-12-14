@@ -67,7 +67,7 @@ services:
       start_period: 10s
 
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.5.7
     restart: unless-stopped
     volumes:
       - ollama_data:/root/.ollama
@@ -101,8 +101,10 @@ services:
     # Then run: certbot --nginx -d core.zeaz.dev -d www.core.zeaz.dev
 
   certbot:
-    image: certbot/certbot:latest
+    image: certbot/certbot:v2.10.0
     restart: unless-stopped
+    networks:
+      - jarvis-network
     volumes:
       - ./certbot/conf:/etc/letsencrypt
       - ./certbot/www:/var/www/certbot
