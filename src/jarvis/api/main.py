@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -37,6 +38,7 @@ from jarvis.core.exceptions import (
 )
 from jarvis.core.logging import get_logger, setup_logging
 from jarvis.core.metrics import record_request
+from jarvis.db.session import dispose_engine
 from jarvis.ui.routes import router as ui_router
 
 logger = get_logger(__name__)
@@ -86,6 +88,13 @@ def _get_or_create_request_id(request: Request) -> str:
     return uuid.uuid4().hex
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Application lifespan: dispose of the database engine on shutdown."""
+    yield
+    await dispose_engine()
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application.
 
@@ -99,6 +108,7 @@ def create_app() -> FastAPI:
         description="Personal AI Operating System core platform API",
         version=APP_VERSION,
         debug=settings.debug,
+        lifespan=lifespan,
     )
 
     # CORS — restrict to same-origin by default; configure via env if needed.

@@ -80,7 +80,15 @@ async def login(
         is_revoked=False,
     )
     session.add(session_record)
-    await session.commit()
+    try:
+        await session.commit()
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist login session record",
+            extra={"user_id": str(user.id), "error": str(exc)},
+        )
+        raise
 
     logger.info(
         "User authenticated and session created",
@@ -135,7 +143,15 @@ async def logout(
     if session_record is not None and not session_record.is_revoked:
         session_record.is_revoked = True
         session.add(session_record)
-        await session.commit()
+        try:
+            await session.commit()
+        except Exception as exc:
+            await session.rollback()
+            logger.error(
+                "Failed to persist session revocation",
+                extra={"user_id": str(user.id), "error": str(exc)},
+            )
+            raise
     logger.info("Session revoked", extra={"user_id": str(user.id)})
 
 

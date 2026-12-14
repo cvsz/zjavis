@@ -229,8 +229,16 @@ async def create_message(
         content=safe_content,
     )
     session.add(message)
-    await session.commit()
-    await session.refresh(message)
+    try:
+        await session.commit()
+        await session.refresh(message)
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist message",
+            extra={"message_id": str(message.id), "error": str(exc)},
+        )
+        raise
     logger.info(
         "Message created",
         extra={"message_id": str(message.id), "conversation_id": str(conversation_id)},
