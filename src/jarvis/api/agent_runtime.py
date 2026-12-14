@@ -16,6 +16,7 @@ from jarvis.ai.agent_runtime import AgentRuntime
 from jarvis.api.auth import get_current_user
 from jarvis.auth import get_or_create_user_tenant, require_policy
 from jarvis.core.config import settings
+from jarvis.core.exceptions import AuthorizationError
 from jarvis.core.logging import get_logger
 from jarvis.core.security import Permission
 from jarvis.db import get_session
@@ -63,6 +64,8 @@ async def execute_task(
             user_id=user.id,
         )
     except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
+    except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
     except RuntimeError as exc:
         raise HTTPException(
