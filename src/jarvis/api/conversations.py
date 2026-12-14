@@ -71,7 +71,8 @@ class ConversationResponse(BaseModel):
 
 class MessageCreate(BaseModel):
     role: Literal["user", "assistant"] = Field(
-        default="user", description="Message role (client may only create user/assistant messages)"
+        default="user",
+        description="Message role (client may only create user/assistant messages)",
     )
     content: str = Field(..., min_length=1)
 

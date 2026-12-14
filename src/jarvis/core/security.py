@@ -276,6 +276,7 @@ def require_permission(
 # SSRF Prevention
 # ---------------------------------------------------------------------------
 
+
 def is_private_ip(host: str) -> bool:
     """Return True if the host is a private/reserved IPv4 or IPv6 address.
 

@@ -83,7 +83,8 @@ class Settings(BaseSettings):
 
     # --- AI / Model Gateway ------------------------------------------------
     model_gateway_enabled: bool = Field(
-        default=False, description="Enable the model gateway (disabled by default; opt-in)"
+        default=False,
+        description="Enable the model gateway (disabled by default; opt-in)",
     )
     cloud_fallback_enabled: bool = Field(
         default=False,
