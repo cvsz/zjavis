@@ -21,8 +21,9 @@ from jarvis.tools.terminal import TerminalToolAdapter
 # Dedicated (read-only) terminal runner for git operations. It is
 # independent of the shared ``terminal_tool`` singleton so that enabling
 # the git adapter does not depend on the general terminal adapter being
-# enabled, and vice versa.
-_git_terminal = TerminalToolAdapter(enabled=True)
+# enabled, and vice versa. It starts disabled and is only enabled when
+# the git adapter itself is enabled (secure by default).
+_git_terminal = TerminalToolAdapter(enabled=False)
 
 logger = get_logger(__name__)
 
@@ -71,6 +72,8 @@ class GitToolAdapter(BaseToolAdapter):
             A :class:`ToolResult`` with the Git command output.
         """
         self._require_enabled()
+        # Enable the dedicated terminal only while the git adapter is enabled
+        _git_terminal.enabled = True
 
         if action != "run":
             return ToolResult(

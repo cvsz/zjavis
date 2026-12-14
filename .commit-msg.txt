@@ -1,0 +1,6 @@
+security: harden defaults, close SSRF IPv6 gap, gate git terminal, validate message role
+
+- src/jarvis/core/config.py: model_gateway_enabled and agent_runtime_enabled now default to False (secure by default; opt-in)
+- src/jarvis/core/security.py: SSRF validation now uses ipaddress module covering IPv4 + IPv6 private/loopback/link-local/multicast/reserved/unspecified addresses
+- src/jarvis/tools/git.py: internal TerminalToolAdapter starts disabled, enabled only when git adapter is enabled (secure by default)
+- src/jarvis/api/conversations.py: MessageCreate.role restricted to Literal["user","assistant"] (blocks system-role prompt injection); chat() rolls back user message on gateway failure; chat_stream() rolls back on persist failure

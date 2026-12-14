@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, status
@@ -69,7 +70,9 @@ class ConversationResponse(BaseModel):
 
 
 class MessageCreate(BaseModel):
-    role: str = Field(..., min_length=1, max_length=50)
+    role: Literal["user", "assistant"] = Field(
+        default="user", description="Message role (client may only create user/assistant messages)"
+    )
     content: str = Field(..., min_length=1)
 
 
@@ -305,10 +308,21 @@ async def chat(
     messages = [{"role": m.role, "content": m.content} for m in recent_messages]
 
     # Call model gateway
-    result = await gateway.complete(
-        task_type=request.task_type,
-        messages=messages,
-    )
+    try:
+        result = await gateway.complete(
+            task_type=request.task_type,
+            messages=messages,
+        )
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Model gateway failed during chat",
+            extra={
+                "conversation_id": str(conversation_id),
+                "error": str(exc),
+            },
+        )
+        raise
 
     # Create assistant message
     assistant_message = Message(
@@ -423,14 +437,24 @@ async def chat_stream(
             return
 
         # Save assistant message after streaming
-        assistant_message = Message(
-            conversation_id=conversation_id,
-            role="assistant",
-            content=full_response,
-        )
-        session.add(assistant_message)
-        await session.commit()
-        await session.refresh(assistant_message)
+        try:
+            assistant_message = Message(
+                conversation_id=conversation_id,
+                role="assistant",
+                content=full_response,
+            )
+            session.add(assistant_message)
+            await session.commit()
+            await session.refresh(assistant_message)
+        except Exception as exc:  # noqa: BLE001 - roll back on save failure
+            await session.rollback()
+            logger.error(
+                "Failed to persist streamed assistant message",
+                extra={
+                    "conversation_id": str(conversation_id),
+                    "error": str(exc),
+                },
+            )
 
         logger.info(
             "Streaming conversation complete",

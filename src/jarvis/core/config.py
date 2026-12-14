@@ -83,7 +83,7 @@ class Settings(BaseSettings):
 
     # --- AI / Model Gateway ------------------------------------------------
     model_gateway_enabled: bool = Field(
-        default=True, description="Enable the model gateway"
+        default=False, description="Enable the model gateway (disabled by default; opt-in)"
     )
     cloud_fallback_enabled: bool = Field(
         default=False,
@@ -186,7 +186,7 @@ class Settings(BaseSettings):
         description="Comma-separated allowed image content types",
     )
     agent_runtime_enabled: bool = Field(
-        default=True, description="Enable agent runtime"
+        default=False, description="Enable agent runtime (disabled by default; opt-in)"
     )
     smart_environment_enabled: bool = Field(
         default=False, description="Enable smart environment integration"
