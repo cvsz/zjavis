@@ -231,8 +231,19 @@ class MemoryService:
             embedding=serialize_embedding(embedding) if embedding else None,
         )
         self.session.add(memory)
-        await self.session.commit()
-        await self.session.refresh(memory)
+        try:
+            await self.session.commit()
+            await self.session.refresh(memory)
+        except Exception as exc:
+            await self.session.rollback()
+            logger.error(
+                "Failed to persist memory",
+                extra={
+                    "tenant_id": tenant_id,
+                    "error": str(exc),
+                },
+            )
+            raise
 
         logger.info(
             "Memory created",
@@ -482,19 +493,31 @@ class MemoryService:
         vectors = self.embedding_function.embed(texts)
 
         created: list[Memory] = []
-        for chunk, vector in zip(texts, vectors):
-            memory = await self.add_memory(
-                tenant_id=tenant_id,
-                user_id=user_id,
-                memory_type=memory_type,
-                content=chunk,
-                source=source,
-                source_type=source_type,
-                source_id=source_id,
-                confidence=confidence,
-                embedding=vector,
+        try:
+            for chunk, vector in zip(texts, vectors):
+                memory = await self.add_memory(
+                    tenant_id=tenant_id,
+                    user_id=user_id,
+                    memory_type=memory_type,
+                    content=chunk,
+                    source=source,
+                    source_type=source_type,
+                    source_id=source_id,
+                    confidence=confidence,
+                    embedding=vector,
+                )
+                created.append(memory)
+        except Exception as exc:
+            await self.session.rollback()
+            logger.error(
+                "Partial memory ingestion failed, rolled back",
+                extra={
+                    "tenant_id": tenant_id,
+                    "error": str(exc),
+                    "created_so_far": len(created),
+                },
             )
-            created.append(memory)
+            raise
         return created
 
     async def ingest_document(
