@@ -49,3 +49,6 @@ logs/
 .tmp/
 tmp/
 zjavis-run.sh
+
+# Temporary commit message files
+.commit-msg.txt
