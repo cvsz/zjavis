@@ -1838,11 +1838,11 @@ Key settings:
 | `JARVIS_HOST` | `127.0.0.1` | No | Bind host |
 | `JARVIS_PORT` | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | `false` | No | Debug mode |
-| `JARVIS_DATABASE_URL` | `postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis` | No | PostgreSQL connection URL |
+| `JARVIS_DATABASE_URL` | `REPLACE_ME` | No | PostgreSQL connection URL — set via `JARVIS_DATABASE_URL`; no default credentials |
 | `JARVIS_DATABASE_ECHO` | `false` | No | SQL statement logging |
 | `JARVIS_DATABASE_POOL_SIZE` | `10` | No | DB connection pool size |
 | `JARVIS_DATABASE_MAX_OVERFLOW` | `20` | No | DB max overflow connections |
-| `JARVIS_APP_SECRET` | `dev-secret-change-me-in-production` | **Yes** | Secret key for JWT signing |
+| `JARVIS_APP_SECRET` | `REPLACE_ME` | **Yes** | Secret key for JWT signing — set via `JARVIS_APP_SECRET`; fail-closed in production |
 | `JARVIS_ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | No | Token expiration |
 | `JARVIS_ALGORITHM` | `HS256` | No | JWT signing algorithm |
 | `JARVIS_MODEL_GATEWAY_ENABLED` | `true` | No | Enable model gateway |
@@ -2137,14 +2137,14 @@ JARVIS_PORT=8000
 JARVIS_DEBUG=false
 
 # Database connection (PostgreSQL)
-JARVIS_DATABASE_URL=postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis
+JARVIS_DATABASE_URL=REPLACE_ME
 JARVIS_DATABASE_ECHO=false
 JARVIS_DATABASE_POOL_SIZE=10
 JARVIS_DATABASE_MAX_OVERFLOW=20
 
 # Security — secret key is required; generate with:
 #   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
-JARVIS_SECRET_KEY=dev-secret-key-change-me-in-production
+JARVIS_SECRET_KEY=REPLACE_ME
 JARVIS_ACCESS_TOKEN_EXPIRE_MINUTES=30
 JARVIS_ALGORITHM=HS256
 
@@ -2172,11 +2172,11 @@ JARVIS_SMART_ENVIRONMENT_ENABLED=false
 | `JARVIS_HOST` | string | `127.0.0.1` | No | Bind host |
 | `JARVIS_PORT` | int | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | bool | `false` | No | Debug mode |
-| `JARVIS_DATABASE_URL` | string | `postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis` | No | DB connection |
+| `JARVIS_DATABASE_URL` | string | `REPLACE_ME` | No | DB connection — set via `JARVIS_DATABASE_URL`; no default credentials |
 | `JARVIS_DATABASE_ECHO` | bool | `false` | No | SQL logging |
 | `JARVIS_DATABASE_POOL_SIZE` | int | `10` | No | Connection pool size |
 | `JARVIS_DATABASE_MAX_OVERFLOW` | int | `20` | No | Max overflow connections |
-| `JARVIS_APP_SECRET` | string | `dev-secret-...` | **Yes** | Secret key (fail closed in prod) |
+| `JARVIS_APP_SECRET` | string | `REPLACE_ME` | **Yes** | Secret key (fail closed in prod) — set via `JARVIS_APP_SECRET` |
 | `JARVIS_ACCESS_TOKEN_EXPIRE_MINUTES` | int | `30` | No | Token TTL |
 | `JARVIS_ALGORITHM` | string | `HS256` | No | JWT algorithm |
 | `JARVIS_MODEL_GATEWAY_ENABLED` | bool | `true` | No | Enable model gateway |
@@ -2201,7 +2201,7 @@ services:
     container_name: jarvis-postgres
     environment:
       POSTGRES_USER: jarvis
-      POSTGRES_PASSWORD: jarvis
+      POSTGRES_PASSWORD: REPLACE_ME
       POSTGRES_DB: jarvis
     ports:
       - "5432:5432"
@@ -2216,13 +2216,13 @@ services:
   redis:
     image: redis:7-alpine
     container_name: jarvis-redis
-    command: redis-server --requirepass jarvis
+    command: redis-server --requirepass REPLACE_ME
     ports:
       - "6379:6379"
     volumes:
       - jarvis_redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "jarvis", "ping"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -2240,8 +2240,8 @@ services:
     environment:
       JARVIS_APP_ENV: development
       JARVIS_LOG_LEVEL: debug
-      JARVIS_DATABASE_URL: postgresql+psycopg://jarvis:jarvis@postgres:5432/jarvis
-      JARVIS_SECRET_KEY: change-me-in-development-only
+      JARVIS_DATABASE_URL: REPLACE_ME
+      JARVIS_APP_SECRET: REPLACE_ME
       JARVIS_HOST: 127.0.0.1
       JARVIS_PORT: 8000
     ports:
