@@ -166,7 +166,13 @@ class AgentRuntime:
             if agent_id is not None:
                 agent = await self._load_agent(agent_id)
                 if not agent.is_active:
-                    raise PermissionError(f"Agent {agent.id} is not active")
+                    from jarvis.core.exceptions import AuthorizationError
+
+                    raise AuthorizationError(
+                        f"Agent {agent.id} is not active",
+                        code="agent_not_active",
+                        details={"agent_id": str(agent.id), "task_id": str(task_id)},
+                    )
 
         # Approval gate for risk tasks
         if await self._requires_approval(task) and not await self._is_approved(task):
@@ -177,7 +183,15 @@ class AgentRuntime:
                 actor_id=self._uuid(task.user_id),
                 details=f"Task {task_id} requires approval but none granted",
             )
-            raise PermissionError(f"Task {task_id} requires approval before execution")
+            raise AuthorizationError(
+                f"Task {task_id} requires approval before execution",
+                code="approval_required",
+                details={
+                    "task_id": str(task_id),
+                    "required_permission": "deployment.request",
+                    "requires_approval": True,
+                },
+            )
 
         tenant_id = self._uuid(task.tenant_id)
         user_id = self._uuid(task.user_id)
@@ -271,7 +285,7 @@ class AgentRuntime:
                 "retries": result.get("retries", 0),
             }
 
-        except PermissionError:
+        except (PermissionError, AuthorizationError):
             raise
         except RuntimeError:
             raise

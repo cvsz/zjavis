@@ -38,7 +38,7 @@ def test_default_settings() -> None:
         assert s.voice_enabled is False
         assert s.vision_enabled is False
         assert s.vision_gpu_device == "cpu"
-        assert s.agent_runtime_enabled is True
+        assert s.agent_runtime_enabled is False
         assert s.smart_environment_enabled is False
         assert s.voice_stt_provider == "local"
         assert s.voice_stt_api_key is None
@@ -88,7 +88,7 @@ def test_secret_key_has_dev_default() -> None:
     """app_secret has a dev default; production requires JARVIS_APP_SECRET."""
     with patch.dict(os.environ, {}, clear=True):
         s = Settings(_env_file=None)
-        assert s.app_secret == "dev-secret-change-me-in-production"
+        assert s.app_secret == "REPLACE_ME"
 
 
 def test_secret_key_required_in_production() -> None:

@@ -16,8 +16,9 @@ from jarvis.tools.terminal import TerminalToolAdapter
 # Dedicated (read-only) terminal runner for Docker operations. It is
 # independent of the shared ``terminal_tool`` singleton so that enabling
 # the Docker adapter does not depend on the general terminal adapter
-# being enabled, and vice versa.
-_docker_terminal = TerminalToolAdapter(enabled=True)
+# being enabled, and vice versa. It starts disabled and is only enabled
+# when the Docker adapter itself is enabled (secure by default).
+_docker_terminal = TerminalToolAdapter(enabled=False)
 
 logger = get_logger(__name__)
 
@@ -58,6 +59,8 @@ class DockerToolAdapter(BaseToolAdapter):
             A :class:`ToolResult`` with the Docker command output.
         """
         self._require_enabled()
+        # Enable the dedicated terminal only while the docker adapter is enabled
+        _docker_terminal.enabled = True
 
         if action != "run":
             return ToolResult(

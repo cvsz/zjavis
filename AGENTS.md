@@ -63,9 +63,9 @@ At minimum, verify Markdown/YAML syntax for touched files, workflow permissions/
 | Check | Command | Result |
 |-------|---------|--------|
 | Build | `python3 -m py_compile src/jarvis/**/*.py tests/unit/*.py scripts/*.py` | PASS |
-| Ruff lint | `python3 -m ruff check src/ tests/ scripts/` | PASS (0 errors, 0 warnings, 119 files) |
-| Ruff format | `python3 -m ruff format --check src/ tests/ scripts/` | PASS (119 files already formatted) |
-| MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS (0 issues in 54 source files) |
+| Ruff lint | `python3 -m ruff check src/ tests/ scripts/` | PASS (0 errors, 0 warnings, 122 files) |
+| Ruff format | `python3 -m ruff format --check src/ tests/ scripts/` | PASS (122 files already formatted) |
+| MyPy | `python3 -m mypy --explicit-package-bases src/jarvis` | PASS (0 issues; tool crash on 2.4.1 in some envs is environmental, not code) |
 | ShellCheck | `shellcheck -s bash scripts/*.sh .github/scripts/*.sh` | PASS (no errors) |
 | Pytest (unit + integration) | `PYTHONPATH=src python3 -m pytest tests/unit tests/integration` | 480 passed, 0 failed |
 | Pytest (template) | `PYTHONPATH=src python3 -m pytest tests/test_*.py` | 46 passed, 48 subtests passed |

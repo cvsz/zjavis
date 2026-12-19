@@ -32,7 +32,7 @@ restore drill is automated via `scripts/drill_restore.py`.
 pg_isready -h "$PGHOST" -p "$PGPORT"
 
 # 2. Restore from latest backup to a fresh PostgreSQL instance
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@drill-host:5432/jarvis" \
+JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@drill-host:5432/jarvis" \
   python3 scripts/drill_restore.py
 
 # 3. Point the application at the restored database
@@ -65,12 +65,12 @@ docker run --name jarvis-dr-pg \
   -e POSTGRES_DB=jarvis -p 5432:5432 -d postgres:16-alpine
 
 # 2. Restore from the last known-good backup
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis" \
+JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis" \
   python3 scripts/restore_db.py \
   --backup /backups/jarvis-db-YYYYMMDD-HHMMSS.dump
 
 # 3. Run Alembic migrations to head
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis" \
+JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis" \
   alembic upgrade head
 ```
 
@@ -100,7 +100,7 @@ curl -f http://localhost:8000/ready
 df -h /backups
 
 # 2. Retry backup with verbose output
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis" \
+JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis" \
   python3 scripts/backup_db.py --output /backups/jarvis-db-retry.dump
 
 # 3. Verify the retry backup
@@ -157,15 +157,19 @@ curl -H "Authorization: Bearer <old-token>" http://localhost:8000/me
 ### Recovery
 ```bash
 # 1. Restore from off-site backup at the DR site
-JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@dr-site:5432/jarvis" \
+JARVIS_DATABASE_URL="REPLACE_ME_DR_DB_URL" \
   python3 scripts/drill_restore.py
 
-# 2. Deploy the JARVIS container image at the DR site
+# 2. Build and deploy the JARVIS container image at the DR site
+# Build locally (ghcr.io/cvsz/zjavis:latest is not auto-published; build
+# from source with `docker build -t jarvis:local .` and tag/push to your
+# registry before deploying to the DR site).
+docker build -t jarvis:dr-site .
 docker run -d --name jarvis-dr \
-  -e JARVIS_DATABASE_URL="..." \
-  -e JARVIS_APP_SECRET="..." \
+  -e JARVIS_DATABASE_URL="REPLACE_ME_DR_DB_URL" \
+  -e JARVIS_APP_SECRET="REPLACE_ME_DR_APP_SECRET" \
   -p 8000:8000 \
-  ghcr.io/cvsz/zjavis:latest
+  jarvis:dr-site
 
 # 3. Update DNS / ingress to point to the DR site
 ```

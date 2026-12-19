@@ -12,7 +12,13 @@ Include affected versions/commits, reproduction details, impact, prerequisites, 
 
 ## Supported versions
 
-Each generated project must replace this section with its real support policy before its first production release.
+| Version | Supported | Notes |
+|---------|-----------|-------|
+| 0.1.x   | ✅        | Current development release; security fixes backported as needed. |
+
+Report security vulnerabilities through GitHub private vulnerability reporting or the private security contact below. Do not disclose exploitable vulnerabilities in public issues, pull requests, discussions, commit messages, logs, or generated evidence bundles.
+
+Private security contact: `security@example.com` (REPLACE_ME — configure a real monitoring inbox before first production release). Include affected versions/commits, reproduction details, impact, prerequisites, and suggested remediation.
 
 ## Repository security baseline
 

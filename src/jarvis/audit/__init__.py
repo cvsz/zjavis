@@ -72,8 +72,16 @@ class AuditService:
             occurred_at=datetime.now(UTC),
         )
         self.session.add(event)
-        await self.session.commit()
-        await self.session.refresh(event)
+        try:
+            await self.session.commit()
+            await self.session.refresh(event)
+        except Exception as exc:
+            await self.session.rollback()
+            logger.error(
+                "Failed to persist audit event",
+                extra={"event_type": event_type, "error": str(exc)},
+            )
+            raise
         logger.info(
             "Audit event recorded",
             extra={

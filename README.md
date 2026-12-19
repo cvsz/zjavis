@@ -24,7 +24,7 @@
 [![Phase 1 Core Platform](https://img.shields.io/badge/Phase%201-COMPLETE-brightgreen)](javis-blueprint.md)
 [![Phase 7 Tool Integration](https://img.shields.io/badge/Phase%207-IMPLEMENTED-brightgreen)](javis-blueprint.md)
 [![Phase 8 Engineering Intel](https://img.shields.io/badge/Phase%208-IMPLEMENTED-brightgreen)](javis-blueprint.md)
-[![Voice/Vision/SmartEnv](https://img.shields.io/badge/Voice%2FVision%2FSmartEnv-PARTIAL-yellow)](docs/roadmap.md)
+[![Voice/Vision/SmartEnv](https://img.shields.io/badge/Voice%2FVision%2FSmartEnv-PARTIAL-yellow)](ROADMAP.md)
 [![Phase 10 Dashboard/CLI](https://img.shields.io/badge/Phase%2010-CLI%20IMPLEMENTED-yellow)](javis-blueprint.md)
 
 </div>
@@ -308,11 +308,11 @@ Report security vulnerabilities through [GitHub private vulnerability reporting]
 | `JARVIS_PORT` | int | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | bool | `false` | No | Debug mode |
 | `JARVIS_WORKERS` | int | `1` | No | Number of worker processes |
-| `JARVIS_DATABASE_URL` | string | `postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis` | No | PostgreSQL connection URL |
+| `JARVIS_DATABASE_URL` | string | `REPLACE_ME` | No | PostgreSQL connection URL — set via `JARVIS_DATABASE_URL`; no default credentials |
 | `JARVIS_DATABASE_ECHO` | bool | `false` | No | SQL statement logging |
 | `JARVIS_DATABASE_POOL_SIZE` | int | `10` | No | Connection pool size |
 | `JARVIS_DATABASE_MAX_OVERFLOW` | int | `20` | No | Max overflow connections |
-| `JARVIS_APP_SECRET` | string | `dev-secret-change-me-in-production` | **Yes** | Secret key (fail-closed in production) |
+| `JARVIS_APP_SECRET` | string | `REPLACE_ME` | **Yes** | Secret key (fail-closed in production) — set via `JARVIS_APP_SECRET` |
 | `JARVIS_ACCESS_TOKEN_EXPIRE_MINUTES` | int | `30` | No | Token expiration |
 | `JARVIS_ALGORITHM` | string | `HS256` | No | JWT signing algorithm |
 | `JARVIS_MODEL_GATEWAY_ENABLED` | bool | `true` | No | Enable model gateway |

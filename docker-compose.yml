@@ -2,11 +2,11 @@ version: "3.8"
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: jarvis-postgres
     environment:
       POSTGRES_USER: jarvis
-      POSTGRES_PASSWORD: jarvis
+      POSTGRES_PASSWORD: ${ZJAVIS_POSTGRES_PASSWORD:?set in .env}
       POSTGRES_DB: jarvis
     ports:
       - "5432:5432"
@@ -21,19 +21,21 @@ services:
   redis:
     image: redis:7-alpine
     container_name: jarvis-redis
-    command: redis-server --requirepass jarvis
+    command: redis-server --requirepass ${ZJAVIS_REDIS_PASSWORD:?set in .env}
     ports:
       - "6379:6379"
+    environment:
+      REDISCLI_AUTH: ${ZJAVIS_REDIS_PASSWORD:?set in .env}
     volumes:
       - jarvis_redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "jarvis", "ping"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.5.7
     container_name: jarvis-ollama
     ports:
       - "11434:11434"
@@ -56,13 +58,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      ollama:
-        condition: service_healthy
+      # ollama is optional (model gateway degrades gracefully); do not hard-couple jarvis startup to it
     environment:
       JARVIS_APP_ENV: development
       JARVIS_LOG_LEVEL: debug
-      JARVIS_DATABASE_URL: postgresql+psycopg://jarvis:jarvis@postgres:5432/jarvis
-      JARVIS_APP_SECRET: dev-secret-key-change-me-in-production
+      JARVIS_DATABASE_URL: ${JARVIS_DATABASE_URL:?set in .env}
+      JARVIS_APP_SECRET: ${JARVIS_APP_SECRET:?set in .env}
       JARVIS_HOST: 0.0.0.0
       JARVIS_PORT: 8000
       JARVIS_OLLAMA_BASE_URL: http://ollama:11434

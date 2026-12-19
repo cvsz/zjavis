@@ -73,8 +73,16 @@ async def get_or_create_user_tenant(
         is_active=True,
     )
     session.add(tenant)
-    await session.commit()
-    await session.refresh(tenant)
+    try:
+        await session.commit()
+        await session.refresh(tenant)
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist default tenant",
+            extra={"user_id": str(user.id), "error": str(exc)},
+        )
+        raise
     logger.info(
         "Created default tenant for user",
         extra={"user_id": str(user.id), "tenant_id": str(tenant.id)},

@@ -239,8 +239,16 @@ async def summarize_conversation(
         confidence=80,
     )
     session.add(memory)
-    await session.commit()
-    await session.refresh(memory)
+    try:
+        await session.commit()
+        await session.refresh(memory)
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist conversation memory",
+            extra={"conversation_id": str(conversation_id), "error": str(exc)},
+        )
+        raise
 
     return MemoryResponse(
         id=str(memory.id),

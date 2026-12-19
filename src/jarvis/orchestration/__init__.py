@@ -216,7 +216,15 @@ class OrchestrationEngine:
             task.started_at = ctx.started_at
         if ctx.completed_at is not None:
             task.completed_at = ctx.completed_at
-        await self.session.commit()
+        try:
+            await self.session.commit()
+        except Exception as exc:
+            await self.session.rollback()
+            logger.error(
+                "Failed to persist task context",
+                extra={"task_id": str(ctx.task_id), "error": str(exc)},
+            )
+            raise
 
     def _backoff_seconds(self, retry_count: int) -> float:
         """Exponential backoff with jitter."""
@@ -440,7 +448,15 @@ class OrchestrationEngine:
             return False
 
         task.state = "cancelled"
-        await self.session.commit()
+        try:
+            await self.session.commit()
+        except Exception as exc:
+            await self.session.rollback()
+            logger.error(
+                "Failed to persist task cancellation",
+                extra={"task_id": str(task_id), "error": str(exc)},
+            )
+            raise
         logger.info(
             "Task cancellation requested (database)",
             extra={"task_id": str(task_id)},

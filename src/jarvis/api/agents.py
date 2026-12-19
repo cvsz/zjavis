@@ -78,8 +78,16 @@ async def create_agent(
         max_tool_calls=request.max_tool_calls,
     )
     session.add(agent)
-    await session.commit()
-    await session.refresh(agent)
+    try:
+        await session.commit()
+        await session.refresh(agent)
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist agent",
+            extra={"agent_name": request.name, "error": str(exc)},
+        )
+        raise
     logger.info("Agent created", extra={"agent_id": str(agent.id)})
     return AgentResponse(
         id=str(agent.id),
@@ -188,8 +196,16 @@ async def update_agent(
     if request.max_tool_calls is not None:
         agent.max_tool_calls = request.max_tool_calls
 
-    await session.commit()
-    await session.refresh(agent)
+    try:
+        await session.commit()
+        await session.refresh(agent)
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist agent update",
+            extra={"agent_id": str(agent.id), "error": str(exc)},
+        )
+        raise
     logger.info("Agent updated", extra={"agent_id": str(agent.id)})
     return AgentResponse(
         id=str(agent.id),
@@ -226,5 +242,13 @@ async def delete_agent(
     if agent is None:
         raise NotFoundError(f"Agent not found: {agent_id}")
     await session.delete(agent)
-    await session.commit()
+    try:
+        await session.commit()
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist agent deletion",
+            extra={"agent_id": str(agent_id), "error": str(exc)},
+        )
+        raise
     logger.info("Agent deleted", extra={"agent_id": str(agent_id)})

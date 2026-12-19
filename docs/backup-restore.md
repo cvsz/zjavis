@@ -28,8 +28,10 @@ which are out of scope for this release.
 | Backup encryption | AES-256 | Encrypted at rest |
 | Backup verification | Weekly | Restore drill in isolated environment |
 
-These are **design targets**, not yet measured in production. No restore
-drill has been performed for this release (see Final-Report.md).
+These are **design targets**, not yet measured in production. The restore
+drill is automated (`scripts/drill_restore.py`) but has not yet been
+executed against a live PostgreSQL instance with measured evidence
+(see Final-Report.md).
 
 ## Backup Scope
 
@@ -134,7 +136,7 @@ pg_restore -h localhost -p 5432 -U jarvis -d jarvis \
 ### 3. Run migrations
 
 ```bash
-export JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis"
+export JARVIS_DATABASE_URL="postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis"
 alembic upgrade head
 ```
 
@@ -179,11 +181,13 @@ and after any change to backup or restore procedures. The drill:
 5. Verifies a sample login and task creation flow.
 6. Records the outcome (pass/fail, duration, RTO achieved).
 
-**Restore drill PASSED.** The drill was executed using
-`scripts/drill_restore.py`, which seeds minimal data into all 14 core
-tables, backs up with `pg_dump` (custom format), restores with
+**Restore drill automated, pending measured execution.** The drill is
+orchestrated by `scripts/drill_restore.py`, which seeds minimal data into
+all 14 core tables, backs up with `pg_dump` (custom format), restores with
 `pg_restore --clean`, runs `alembic upgrade head`, and validates that all
-14 core tables are present and non-zero. Backup and restore scripts:
+14 core tables are present and non-zero. The drill requires a live
+PostgreSQL instance to produce measured evidence and has not yet been
+executed against production data. Backup and restore scripts:
 
 - `scripts/backup_db.py` — compressed custom-format `pg_dump`, optional
   `age` encryption, with `pg_restore --list` verification.

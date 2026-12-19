@@ -124,7 +124,7 @@ Key settings for Windows 11 + WSL2:
 | `JARVIS_LOG_LEVEL` | `info` | `debug` for troubleshooting |
 | `JARVIS_HOST` | `0.0.0.0` | **Required** — binds to all interfaces so Windows can reach WSL2 |
 | `JARVIS_PORT` | `8000` | API port |
-| `JARVIS_DATABASE_URL` | `postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis` | For local PostgreSQL |
+| `JARVIS_DATABASE_URL` | `postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis` | For local PostgreSQL |
 | `JARVIS_APP_SECRET` | `<strong-random-secret>` | **Required** — fail-closed in production |
 | `JARVIS_VOICE_ENABLED` | `false` | Requires audio hardware + STT/TTS credentials |
 | `JARVIS_VISION_ENABLED` | `false` | Requires GPU + vision model credentials |
@@ -300,7 +300,7 @@ Wants=postgresql.service
 Type=simple
 WorkingDirectory=/home/<your-user>/zjavis
 Environment=PYTHONPATH=/home/<your-user>/zjavis/src
-Environment=JARVIS_DATABASE_URL=postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis
+Environment=JARVIS_DATABASE_URL=postgresql+psycopg://jarvis:REPLACE_ME@localhost:5432/jarvis
 Environment=JARVIS_APP_SECRET=<your-secret>
 ExecStart=/usr/bin/python3 -m jarvis
 Restart=always

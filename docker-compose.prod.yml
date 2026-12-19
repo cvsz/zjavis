@@ -32,11 +32,11 @@ services:
       start_period: 40s
 
   postgres:
-    image: postgres:15-alpine
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: jarvis
-      POSTGRES_PASSWORD: jarvis
+      POSTGRES_PASSWORD: ${ZJAVIS_POSTGRES_PASSWORD:?set in .env}
       POSTGRES_DB: jarvis
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -52,7 +52,9 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --requirepass ${ZJAVIS_REDIS_PASSWORD:?set in .env}
+    environment:
+      REDISCLI_AUTH: ${ZJAVIS_REDIS_PASSWORD:?set in .env}
     volumes:
       - redis_data:/data
     networks:
@@ -65,7 +67,7 @@ services:
       start_period: 10s
 
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.5.7
     restart: unless-stopped
     volumes:
       - ollama_data:/root/.ollama
@@ -99,8 +101,10 @@ services:
     # Then run: certbot --nginx -d core.zeaz.dev -d www.core.zeaz.dev
 
   certbot:
-    image: certbot/certbot:latest
+    image: certbot/certbot:v2.10.0
     restart: unless-stopped
+    networks:
+      - jarvis-network
     volumes:
       - ./certbot/conf:/etc/letsencrypt
       - ./certbot/www:/var/www/certbot
