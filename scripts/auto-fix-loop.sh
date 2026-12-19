@@ -164,13 +164,10 @@ print('\n'.join(bad))
     if ! git diff --quiet || ! git diff --cached --quiet; then
       git config user.name "cvsz"
       git config user.email "cvsz@seaza.com"
-      # GPG_PASSPHRASE must be set in the environment; never hardcode it here.
-      if [ -z "${GPG_PASSPHRASE:-}" ]; then
-        echo "  ❌ GPG_PASSPHRASE not set — cannot sign commit"
-        exit 1
-      fi
       git add -A
-      git -c gpg.program=/home/cvsz/.local/bin/gpg-loopback.sh commit -m "fix: auto-fix loop — remove tracked secrets, add .gitignore" >/dev/null 2>&1
+      # GPG signing via loopback pinentry (no passphrase required for this key).
+      # The gpg-loopback.sh handles both cases: with and without GPG_PASSPHRASE.
+      git -c gpg.program=/mnt/zdata/zjavis/.github/scripts/gpg-loopback.sh commit -m "fix: auto-fix loop — remove tracked secrets, add .gitignore" >/dev/null 2>&1
       git push origin HEAD 2>/dev/null && echo "  ✅ Commit & push แล้ว" || echo "  ⚠️  Commit สำเร็จแต่ push ไม่สำเร็จ (อาจเป็น protected branch)"
       FIXED_ANY=1
     else

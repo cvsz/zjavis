@@ -82,15 +82,11 @@ while IFS= read -r repo; do
   # Commit and push
   git config user.name "cvsz"
   git config user.email "cvsz@seaza.com"
-  # GPG_PASSPHRASE must be set in the environment; never hardcode it here.
-  if [ -z "${GPG_PASSPHRASE:-}" ]; then
-    echo "  ❌ GPG_PASSPHRASE not set — cannot sign commit"
-    cd "$SCRIPT_ROOT"
-    continue
-  fi
   git add .github/workflows/automated-audit-review-approve.yml .github/scripts/post-review-comment.sh
   if ! git diff --cached --quiet; then
-    git -c gpg.program=/home/cvsz/.local/bin/gpg-loopback.sh commit -m "feat: add auto audit/review/approve workflow (policedbc)
+    # GPG signing via loopback pinentry (no passphrase required for this key).
+    # The gpg-loopback.sh handles both cases: with and without GPG_PASSPHRASE.
+    git -c gpg.program=/mnt/zdata/zjavis/.github/scripts/gpg-loopback.sh commit -m "feat: add auto audit/review/approve workflow (policedbc)
 
 - Add automated audit, review, and approve workflow
 - policedbc service account reviews PRs
@@ -114,7 +110,8 @@ while IFS= read -r repo; do
     git checkout -b "$TEST_BRANCH" >/dev/null 2>&1
     echo "# Test Auto-Approve" > TEST_AUTO_APPROVE.md
     git add TEST_AUTO_APPROVE.md
-    git -c gpg.program=/home/cvsz/.local/bin/gpg-loopback.sh commit -m "test: auto-approve workflow trigger" >/dev/null 2>&1
+    # GPG signing via loopback pinentry (no passphrase required for this key).
+    git -c gpg.program=/mnt/zdata/zjavis/.github/scripts/gpg-loopback.sh commit -m "test: auto-approve workflow trigger" >/dev/null 2>&1
     git push origin "$TEST_BRANCH" >/dev/null 2>&1 || {
       echo "  ⚠️  Test PR push failed (may need manual test)"
       cd "$SCRIPT_ROOT"
