@@ -60,12 +60,12 @@ jobs:
         run: |
           # Generate ephemeral CI-only test values (not production secrets).
           echo "JARVIS_APP_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" >> $GITHUB_ENV
-          echo "CI_DB_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(16))')" >> $GITHUB_ENV
-
+          # Use a test DB password that matches the PostgreSQL service for compatibility
+          echo "CI_TEST_DB_PW=jarvis" >> $GITHUB_ENV
       - name: Unit + integration tests
         run: PYTHONPATH=src python3 -m pytest tests/unit tests/integration
         env:
-          JARVIS_DATABASE_URL: postgresql+psycopg://jarvis:${{ env.CI_DB_PASSWORD }}@localhost:5432/jarvis
+          JARVIS_DATABASE_URL: postgresql+psycopg://jarvis:${{ env.CI_TEST_DB_PW }}@localhost:5432/jarvis
           JARVIS_APP_SECRET: ${{ env.JARVIS_APP_SECRET }}
 
       - name: Template tests
