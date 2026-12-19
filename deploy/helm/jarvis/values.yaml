@@ -71,7 +71,7 @@ env:
   JARVIS_LOG_LEVEL: "info"
   JARVIS_HOST: "0.0.0.0"
   JARVIS_PORT: "8000"
-  JARVIS_DATABASE_URL: "postgresql+psycopg://jarvis:jarvis@postgres:5432/jarvis"
+  JARVIS_DATABASE_URL: "REPLACE_ME"
   JARVIS_MODEL_GATEWAY_ENABLED: "true"
   JARVIS_CLOUD_FALLBACK_ENABLED: "false"
   JARVIS_DEFAULT_PROVIDER: "local"

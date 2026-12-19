@@ -90,6 +90,12 @@ async def speech_to_text(
         result = await voice.speech_to_text(
             audio_bytes=audio_bytes, language=request.language
         )
+        if "error" in result:
+            outcome = "error"
+            raise HTTPException(
+                status_code=status.HTTP_501_NOT_IMPLEMENTED,
+                detail=result["error"],
+            )
         return SpeechToTextResponse(
             text=result.get("text", ""),
             confidence=result.get("confidence", 0.0),

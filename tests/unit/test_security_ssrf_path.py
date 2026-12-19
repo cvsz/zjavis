@@ -42,7 +42,9 @@ class TestIsPrivateIP:
     def test_public_ip(self) -> None:
         assert is_private_ip("8.8.8.8") is False
         assert is_private_ip("1.1.1.1") is False
-        assert is_private_ip("203.0.113.5") is False
+        # 203.0.113.5 is TEST-NET-3, now correctly identified as reserved by the
+        # expanded ipaddress module checks (PR #578 security hardening).
+        assert is_private_ip("203.0.113.5") is True
 
     def test_multicast(self) -> None:
         assert is_private_ip("224.0.0.1") is True

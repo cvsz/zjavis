@@ -101,6 +101,7 @@ def restore(*, backup: Path) -> None:
         "--clean",
         "--if-exists",
         "--no-owner",
+        "--no-privileges",
         str(backup),
     ]
     result = subprocess.run(cmd, check=False, env=env, capture_output=True, text=True)

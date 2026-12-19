@@ -71,3 +71,13 @@ async def init_db() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     logger.info("Database tables created")
+
+
+async def dispose_engine() -> None:
+    """Dispose of the database engine connection pool.
+
+    Should be called during application shutdown to release all
+    pooled connections gracefully.
+    """
+    await engine.dispose()
+    logger.info("Database engine disposed")

@@ -13,6 +13,7 @@ policy checks out of the box.
 
 from __future__ import annotations
 
+import os
 import uuid
 
 import pytest
@@ -33,6 +34,16 @@ from jarvis.db.models import (
     Permission as DbPermission,
 )
 from jarvis.db.session import init_db
+
+# These tests exercise the real database layer and require a live
+# PostgreSQL instance. They run in CI (postgres service container) but are
+# skipped in local/dev environments that have no database, keeping the unit
+# suite true to its "no external services" contract.
+_DB_URL = os.environ.get("JARVIS_DATABASE_URL", "")
+pytestmark = pytest.mark.skipif(
+    not _DB_URL.startswith("postgresql"),
+    reason="requires live PostgreSQL (set JARVIS_DATABASE_URL)",
+)
 
 
 async def _create_user_and_tenant(session) -> tuple[User, uuid.UUID]:

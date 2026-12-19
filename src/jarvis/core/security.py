@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import secrets
@@ -275,49 +276,37 @@ def require_permission(
 # SSRF Prevention
 # ---------------------------------------------------------------------------
 
-# Private/reserved IP ranges per RFC 1918, RFC 5737, RFC 6598, RFC 3927.
-# Tool and browser adapters must not resolve or connect to these addresses.
-_PRIVATE_IP_NETWORKS: list[tuple[int, int]] = [
-    (0x0A000000, 0x0AFFFFFF),  # 10.0.0.0/8
-    (0xAC100000, 0xAC1FFFFF),  # 172.16.0.0/12
-    (0xC0A80000, 0xC0A8FFFF),  # 192.168.0.0/16
-    (0x7F000000, 0x7FFFFFFF),  # 127.0.0.0/8 (loopback)
-    (0xA9FE0000, 0xA9FEFFFF),  # 169.254.0.0/16 (link-local)
-    (0x00000000, 0x00FFFFFF),  # 0.0.0.0/8 (this network)
-    (0xE0000000, 0xEFFFFFFF),  # 224.0.0.0/4 (multicast)
-    (0xF0000000, 0xFFFFFFFF),  # 240.0.0.0/4 (reserved)
-    (0x64400000, 0x647FFFFF),  # 100.64.0.0/10 (CGN)
-]
-
-
-def _ip_to_int(ip: str) -> int | None:
-    """Convert a dotted-quad IPv4 string to an integer, or None."""
-    parts = ip.split(".")
-    if len(parts) != 4:
-        return None
-    try:
-        vals = [int(p) for p in parts]
-    except ValueError:
-        return None
-    if any(v < 0 or v > 255 for v in vals):
-        return None
-    return (vals[0] << 24) | (vals[1] << 16) | (vals[2] << 8) | vals[3]
-
 
 def is_private_ip(host: str) -> bool:
-    """Return True if the host resolves to a private/reserved IPv4 address.
+    """Return True if the host is a private/reserved IPv4 or IPv6 address.
 
-    This is a host-name-level heuristic: it checks literal IPv4 addresses
-    only. Hostnames that resolve at runtime to private addresses must be
-    blocked at the DNS resolution layer by the caller.
+    Uses the :mod:`ipaddress` module so both IPv4 (RFC 1918, RFC 5737,
+    RFC 6598, RFC 3927) and IPv6 (loopback, link-local, unique-local,
+    multicast, reserved) ranges are covered. Hostnames that resolve at
+    runtime to private addresses must be blocked at the DNS resolution
+    layer by the caller (DNS rebinding mitigation).
+
+    Args:
+        host: The hostname or literal IP address to check.
+
+    Returns:
+        True if the host is a private/reserved IP address, False for
+        public hostnames or unresolvable literals.
     """
-    ip = _ip_to_int(host)
-    if ip is None:
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        # Not a literal IP address (e.g. a hostname). The caller must
+        # enforce DNS rebinding protection at resolution time.
         return False
-    for start, end in _PRIVATE_IP_NETWORKS:
-        if start <= ip <= end:
-            return True
-    return False
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
 
 
 def validate_ssrf_safe_url(url: str) -> None:

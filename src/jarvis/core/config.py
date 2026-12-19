@@ -44,8 +44,9 @@ class Settings(BaseSettings):
 
     # --- Database ----------------------------------------------------------
     database_url: str = Field(
-        default="postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis",
-        description="PostgreSQL connection URL",
+        default="REPLACE_ME",
+        description="PostgreSQL connection URL. Must be set via JARVIS_DATABASE_URL. "
+        "No default credentials are provided.",
     )
     database_echo: bool = Field(
         default=False, description="Enable SQL statement logging"
@@ -59,21 +60,23 @@ class Settings(BaseSettings):
 
     # --- Security ----------------------------------------------------------
     app_secret: str = Field(
-        default="dev-secret-change-me-in-production",
+        default="REPLACE_ME",
         description="Secret key for signing tokens and sessions. "
-        "Must be set via JARVIS_APP_SECRET in production.",
+        "Must be set via JARVIS_APP_SECRET. No default secret is provided.",
     )
 
     @model_validator(mode="after")
     def _validate_production_secret(self) -> Settings:
-        """Fail closed in production if the default secret key is used."""
-        if (
-            self.app_env == "production"
-            and self.app_secret == "dev-secret-change-me-in-production"  # nosec B105 — dev-default sentinel compared to fail closed in production
-        ):
-            raise ValueError(
-                "JARVIS_APP_SECRET must be set when JARVIS_APP_ENV=production"
-            )
+        """Fail closed in production if defaults are used."""
+        if self.app_env == "production":
+            if self.app_secret in ("REPLACE_ME", "", None):
+                raise ValueError(
+                    "JARVIS_APP_SECRET must be set to a real value when JARVIS_APP_ENV=production"
+                )
+            if self.database_url in ("REPLACE_ME", "", None):
+                raise ValueError(
+                    "JARVIS_DATABASE_URL must be set to a real value when JARVIS_APP_ENV=production"
+                )
         return self
 
     access_token_expire_minutes: int = Field(
@@ -83,7 +86,8 @@ class Settings(BaseSettings):
 
     # --- AI / Model Gateway ------------------------------------------------
     model_gateway_enabled: bool = Field(
-        default=True, description="Enable the model gateway"
+        default=False,
+        description="Enable the model gateway (disabled by default; opt-in)",
     )
     cloud_fallback_enabled: bool = Field(
         default=False,
@@ -186,7 +190,7 @@ class Settings(BaseSettings):
         description="Comma-separated allowed image content types",
     )
     agent_runtime_enabled: bool = Field(
-        default=True, description="Enable agent runtime"
+        default=False, description="Enable agent runtime (disabled by default; opt-in)"
     )
     smart_environment_enabled: bool = Field(
         default=False, description="Enable smart environment integration"

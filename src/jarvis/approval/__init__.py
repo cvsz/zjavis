@@ -51,8 +51,19 @@ class ApprovalService:
             expires_at=expires_at,
         )
         self.session.add(approval)
-        await self.session.commit()
-        await self.session.refresh(approval)
+        try:
+            await self.session.commit()
+            await self.session.refresh(approval)
+        except Exception as exc:
+            await self.session.rollback()
+            logger.error(
+                "Failed to persist approval request",
+                extra={
+                    "task_id": str(task_id),
+                    "error": str(exc),
+                },
+            )
+            raise
         logger.info(
             "Approval requested",
             extra={
@@ -100,8 +111,19 @@ class ApprovalService:
             )
         approval.state = "granted"
         approval.approved_by = approved_by
-        await self.session.commit()
-        await self.session.refresh(approval)
+        try:
+            await self.session.commit()
+            await self.session.refresh(approval)
+        except Exception as exc:
+            await self.session.rollback()
+            logger.error(
+                "Failed to persist approval grant",
+                extra={
+                    "approval_id": str(approval_id),
+                    "error": str(exc),
+                },
+            )
+            raise
         logger.info(
             "Approval granted",
             extra={
@@ -129,8 +151,19 @@ class ApprovalService:
             )
         approval.state = "denied"
         approval.approved_by = approved_by
-        await self.session.commit()
-        await self.session.refresh(approval)
+        try:
+            await self.session.commit()
+            await self.session.refresh(approval)
+        except Exception as exc:
+            await self.session.rollback()
+            logger.error(
+                "Failed to persist approval denial",
+                extra={
+                    "approval_id": str(approval_id),
+                    "error": str(exc),
+                },
+            )
+            raise
         logger.info(
             "Approval denied",
             extra={
@@ -157,7 +190,15 @@ class ApprovalService:
         for approval in expired:
             approval.state = "expired"
         if expired:
-            await self.session.commit()
+            try:
+                await self.session.commit()
+            except Exception as exc:
+                await self.session.rollback()
+                logger.error(
+                    "Failed to persist approval expiry",
+                    extra={"error": str(exc)},
+                )
+                raise
         logger.info("Expired %d pending approvals", len(expired))
         return len(expired)
 

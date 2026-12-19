@@ -56,16 +56,22 @@ jobs:
       - name: ShellCheck
         run: shellcheck -s bash scripts/*.sh .github/scripts/*.sh
 
+      - name: Set up CI test secrets
+        run: |
+          # Generate ephemeral CI-only test values (not production secrets).
+          echo "JARVIS_APP_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" >> $GITHUB_ENV
+          # Use a test DB password that matches the PostgreSQL service for compatibility
+          echo "CI_TEST_DB_PW=jarvis" >> $GITHUB_ENV
       - name: Unit + integration tests
         run: PYTHONPATH=src python3 -m pytest tests/unit tests/integration
         env:
-          JARVIS_DATABASE_URL: postgresql+psycopg://jarvis:jarvis@localhost:5432/jarvis
-          JARVIS_APP_SECRET: ci-secret-key-for-testing-only
+          JARVIS_DATABASE_URL: postgresql+psycopg://jarvis:${{ env.CI_TEST_DB_PW }}@localhost:5432/jarvis
+          JARVIS_APP_SECRET: ${{ env.JARVIS_APP_SECRET }}
 
       - name: Template tests
         run: PYTHONPATH=src python3 -m pytest tests/test_*.py
         env:
-          JARVIS_APP_SECRET: ci-secret-key-for-testing-only
+          JARVIS_APP_SECRET: ${{ env.JARVIS_APP_SECRET }}
 
       - name: Check for common secret file names
         shell: bash
@@ -75,9 +81,6 @@ jobs:
             echo 'Potential secret-bearing file is tracked.'
             exit 1
           fi
-
-      - name: Validate rollout shell syntax
-        run: bash -n scripts/rollout-independent-review.sh
 
       - name: Validate YAML syntax
         shell: bash

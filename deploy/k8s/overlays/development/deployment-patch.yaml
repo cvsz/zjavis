@@ -13,4 +13,4 @@ spec:
             - name: JARVIS_LOG_LEVEL
               value: "debug"
             - name: JARVIS_APP_SECRET
-              value: "dev-secret-change-me-in-production"
+              value: "REPLACE_ME"

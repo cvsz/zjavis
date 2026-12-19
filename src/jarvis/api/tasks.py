@@ -80,8 +80,16 @@ async def create_task(
         idempotency_key=request.idempotency_key,
     )
     session.add(task)
-    await session.commit()
-    await session.refresh(task)
+    try:
+        await session.commit()
+        await session.refresh(task)
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist task",
+            extra={"task_id": str(task.id), "error": str(exc)},
+        )
+        raise
     logger.info("Task created", extra={"task_id": str(task.id)})
     return TaskResponse(
         id=str(task.id),
@@ -208,8 +216,16 @@ async def update_task(
     if request.idempotency_key is not None:
         task.idempotency_key = request.idempotency_key
 
-    await session.commit()
-    await session.refresh(task)
+    try:
+        await session.commit()
+        await session.refresh(task)
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist task update",
+            extra={"task_id": str(task.id), "error": str(exc)},
+        )
+        raise
     logger.info("Task updated", extra={"task_id": str(task.id)})
     return TaskResponse(
         id=str(task.id),
@@ -253,5 +269,13 @@ async def delete_task(
     if task is None:
         raise NotFoundError(f"Task not found: {task_id}")
     await session.delete(task)
-    await session.commit()
+    try:
+        await session.commit()
+    except Exception as exc:
+        await session.rollback()
+        logger.error(
+            "Failed to persist task deletion",
+            extra={"task_id": str(task_id), "error": str(exc)},
+        )
+        raise
     logger.info("Task deleted", extra={"task_id": str(task_id)})

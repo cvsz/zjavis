@@ -171,7 +171,7 @@ else
 fi
 
 # Check for default/weak secret
-if grep -q "dev-secret-change-me-in-production" .env 2>/dev/null; then
+if grep -qE "dev-secret-change-me-in-production|REPLACE_ME" .env 2>/dev/null; then
     log_warn "JARVIS_APP_SECRET is still the default value!"
     log_warn "Generate a new secret: python3 -c 'import secrets; print(secrets.token_urlsafe(32))'"
     log_warn "Then update .env with the new value"
