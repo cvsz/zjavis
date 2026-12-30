@@ -13,6 +13,7 @@ Providers supported:
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
@@ -317,7 +318,7 @@ class OllamaProviderAdapter(ProviderAdapter):
         Raises:
             ProviderError: If the API call fails.
         """
-        payload = {
+        payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "stream": False,
@@ -327,50 +328,87 @@ class OllamaProviderAdapter(ProviderAdapter):
             },
         }
 
+        bounded = kwargs.get("bounded_local", False)
+        if bounded:
+            if self.base_url != "http://127.0.0.1:11434":
+                raise ProviderError("Bounded local inference requires loopback Ollama")
+            if (
+                not isinstance(model, str)
+                or len(model) > 128
+                or re.fullmatch(
+                    r"[A-Za-z0-9][A-Za-z0-9_.-]*(?::[A-Za-z0-9][A-Za-z0-9_.-]*)?", model
+                )
+                is None
+                or re.search(r"(?:^|[._:-])cloud(?:$|[._:-])", model, re.IGNORECASE)
+            ):
+                raise ProviderError("Invalid bounded local model name")
+            limit = payload["options"]["num_predict"]
+            if type(limit) is not int or not 1 <= limit <= 256:
+                raise ProviderError("Invalid local prediction budget")
+            payload["keep_alive"] = 0
+            payload["think"] = False
+            payload["options"].update(num_gpu=0, num_ctx=2048)
+
         try:
-            async with httpx.AsyncClient(timeout=kwargs.get("timeout", 120)) as client:  # noqa: SIM117
-                async with client.stream(
+            async with (
+                httpx.AsyncClient(
+                    timeout=kwargs.get("timeout", 120),
+                    trust_env=not bounded,
+                    follow_redirects=False,
+                ) as client,
+                client.stream(
                     "POST",
                     f"{self.base_url}/api/chat",
                     json=payload,
-                ) as response:
-                    response.raise_for_status()
-                    data = await response.json()
+                ) as response,
+            ):
+                response.raise_for_status()
+                body = bytearray()
+                async for chunk in response.aiter_bytes(chunk_size=16384):
+                    if len(body) + len(chunk) > 256 * 1024:
+                        raise ProviderError("Ollama response exceeds the size limit")
+                    body.extend(chunk)
+                data = json.loads(body)
         except httpx.HTTPStatusError as exc:
-            logger.error(
-                "Ollama provider error",
-                extra={
-                    "provider": self.provider_name,
-                    "model": model,
-                    "status_code": exc.response.status_code,
-                    "error": exc.response.text[:200],
-                },
-            )
             raise ProviderError(
                 f"Ollama provider error: {exc.response.status_code}"
-            ) from exc
-        except httpx.RequestError as exc:
-            logger.error(
-                "Ollama provider connection error",
-                extra={
-                    "provider": self.provider_name,
-                    "model": model,
-                    "error": str(exc),
-                },
-            )
-            raise ProviderError(f"Ollama provider connection error: {exc}") from exc
+            ) from None
+        except httpx.RequestError:
+            raise ProviderError("Ollama provider connection error") from None
+        except (ValueError, RecursionError):
+            raise ProviderError("Invalid Ollama response") from None
 
+        if not isinstance(data, dict) or "error" in data:
+            raise ProviderError("Invalid Ollama response")
+        message = data.get("message")
+        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+            raise ProviderError("Invalid Ollama message")
+        if bounded and (
+            data.get("model") != model
+            or data.get("done") is not True
+            or not message["content"].strip()
+            or message.get("tool_calls")
+        ):
+            raise ProviderError("Unexpected local model response")
+        prompt = data.get("prompt_eval_count", 0)
+        tokens = data.get("eval_count", 0)
+        if any(type(value) is not int or value < 0 for value in (prompt, tokens)):
+            raise ProviderError("Invalid Ollama usage")
+        if bounded and (
+            tokens > payload["options"]["num_predict"]
+            or data.get("done_reason", "stop") != "stop"
+        ):
+            raise ProviderError("Unexpected bounded local inference result")
         return {
             "provider": self.provider_name,
             "model": model,
-            "response": data.get("message", {}).get("content", ""),
+            "response": message["content"],
             "usage": {
-                "prompt_tokens": data.get("prompt_eval_count", 0),
-                "completion_tokens": data.get("eval_count", 0),
-                "total_tokens": data.get("prompt_eval_count", 0)
-                + data.get("eval_count", 0),
+                "prompt_tokens": prompt,
+                "completion_tokens": tokens,
+                "total_tokens": prompt + tokens,
             },
-            "finish_reason": "stop",
+            "finish_reason": data.get("done_reason", "stop"),
         }
 
     async def complete_stream(
@@ -380,6 +418,10 @@ class OllamaProviderAdapter(ProviderAdapter):
 
         Yields chunks of the response.
         """
+        if kwargs.get("bounded_local", False):
+            # The non-streaming path validates the complete response and usage.
+            # Do not silently bypass those checks in the streaming path.
+            raise ProviderError("Bounded local streaming is not supported")
         payload = {
             "model": model,
             "messages": messages,
