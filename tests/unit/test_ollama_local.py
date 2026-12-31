@@ -381,3 +381,55 @@ def test_bounded_usage_rejects_invalid_present_metadata(monkeypatch, updates):
     body.update(updates)
     with pytest.raises(ProviderError):
         call(monkeypatch, json.dumps(body).encode())
+
+
+@pytest.mark.asyncio
+async def test_compose_default_uses_bounded_local_gateway(monkeypatch):
+    from pathlib import Path
+
+    import yaml
+
+    from jarvis.ai.gateway import ModelGateway
+    from jarvis.core.config import settings
+
+    services = yaml.safe_load(
+        (Path(__file__).resolve().parents[2] / "docker-compose.yml").read_text()
+    )["services"]
+    jarvis, ollama = services["jarvis"], services["ollama"]
+    environment = jarvis["environment"]
+    assert (
+        environment["JARVIS_OLLAMA_BOUNDED_LOCAL"]
+        == "${JARVIS_OLLAMA_BOUNDED_LOCAL:-true}"
+    )
+    monkeypatch.setattr(
+        settings, "ollama_base_url", environment["JARVIS_OLLAMA_BASE_URL"]
+    )
+    monkeypatch.setattr(settings, "ollama_default_model", "fixture:latest")
+    monkeypatch.setattr(settings, "ollama_bounded_local", True)
+    monkeypatch.setattr(settings, "openai_api_key", None)
+
+    async def respond(self, request):
+        assert str(request.url) == "http://127.0.0.1:11434/api/chat"
+        payload = json.loads(request.content)
+        assert payload["options"]["num_predict"] == 256
+        assert payload["keep_alive"] == 0
+        return httpx.Response(
+            200,
+            json={
+                "model": "fixture:latest",
+                "done": True,
+                "done_reason": "stop",
+                "message": {"content": "ready"},
+                "prompt_eval_count": 2,
+                "eval_count": 1,
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    result = await ModelGateway().complete(task_type="ollama", messages=[])
+    assert result["response"] == "ready"
+    assert ollama["network_mode"] == "service:jarvis"
+    assert "ports" not in ollama
+    assert "ollama" not in jarvis["depends_on"]
+    assert "8000:8000" in jarvis["ports"]
+    assert "127.0.0.1:11434:11434" in jarvis["ports"]
