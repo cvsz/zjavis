@@ -432,4 +432,13 @@ async def test_compose_default_uses_bounded_local_gateway(monkeypatch):
     assert "ports" not in ollama
     assert "ollama" not in jarvis["depends_on"]
     assert "8000:8000" in jarvis["ports"]
-    assert "127.0.0.1:11434:11434" in jarvis["ports"]
+    # Omitting optional Ollama must not reserve its native host port.
+    assert jarvis["ports"] == ["8000:8000"]
+    override = yaml.safe_load(
+        (
+            Path(__file__).resolve().parents[2] / "docker-compose.ollama-host.yml"
+        ).read_text()
+    )
+    assert override["services"]["jarvis"]["ports"] == [
+        "127.0.0.1:${JARVIS_OLLAMA_HOST_PORT:-11434}:11434"
+    ]

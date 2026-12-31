@@ -73,7 +73,6 @@ services:
       JARVIS_OLLAMA_BOUNDED_LOCAL: ${JARVIS_OLLAMA_BOUNDED_LOCAL:-true}
     ports:
       - "8000:8000"
-      - "127.0.0.1:11434:11434" # Ollama port belongs to the shared namespace
     volumes:
       - ./src:/app/src
     healthcheck:
