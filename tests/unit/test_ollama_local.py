@@ -37,7 +37,7 @@ def test_real_httpx_body_and_local_budget(monkeypatch):
     result, request = call(
         monkeypatch,
         b'{"model":"fixture:latest","message":{"content":"ready"},"done":true,'
-        b'"prompt_eval_count":2,"eval_count":1}',
+        b'"prompt_eval_count":2,"eval_count":1,"done_reason":"stop"}',
     )
     assert result["response"] == "ready"
     assert result["usage"]["total_tokens"] == 3
@@ -156,3 +156,228 @@ def test_bounded_local_streaming_fails_before_transport(monkeypatch):
 
     with pytest.raises(ProviderError):
         asyncio.run(consume())
+
+
+@pytest.mark.parametrize("missing", ["prompt_eval_count", "eval_count", "done_reason"])
+def test_bounded_usage_and_terminal_reason_are_required(monkeypatch, missing):
+    body = {
+        "model": "fixture:latest",
+        "done": True,
+        "message": {"content": "ready"},
+        "prompt_eval_count": 2,
+        "eval_count": 1,
+        "done_reason": "stop",
+    }
+    del body[missing]
+    with pytest.raises(ProviderError):
+        call(monkeypatch, json.dumps(body).encode())
+
+
+@pytest.fixture
+def actual_gateway(monkeypatch):
+    from jarvis.ai.gateway import ModelGateway
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "ollama_base_url", "http://127.0.0.1:11434")
+    monkeypatch.setattr(settings, "ollama_default_model", "fixture:latest")
+    monkeypatch.setattr(settings, "ollama_bounded_local", True)
+    monkeypatch.setattr(settings, "openai_api_key", None)
+    return ModelGateway()
+
+
+@pytest.mark.asyncio
+async def test_gateway_default_bounded_for_application_calls(
+    monkeypatch, actual_gateway
+):
+    async def respond(self, request):
+        payload = json.loads(request.content)
+        assert payload["options"]["num_predict"] == 256
+        assert payload["keep_alive"] == 0
+        return httpx.Response(
+            200,
+            json={
+                "model": "fixture:latest",
+                "done": True,
+                "done_reason": "stop",
+                "message": {"content": "ready"},
+                "prompt_eval_count": 2,
+                "eval_count": 1,
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    result = await actual_gateway.complete(
+        task_type="ollama", messages=[], bounded_local=False
+    )
+    assert result["response"] == "ready"
+    assert actual_gateway.usage()["ollama:fixture:latest"] == 3
+
+
+@pytest.mark.asyncio
+async def test_gateway_bounded_stream_buffers_until_validated(
+    monkeypatch, actual_gateway
+):
+    async def respond(self, request):
+        payload = json.loads(request.content)
+        assert payload["stream"] is False
+        return httpx.Response(
+            200,
+            json={
+                "model": "fixture:latest",
+                "done": True,
+                "done_reason": "stop",
+                "message": {"content": "ready"},
+                "prompt_eval_count": 2,
+                "eval_count": 1,
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    chunks = [
+        chunk
+        async for chunk in actual_gateway.complete_stream(
+            task_type="ollama", messages=[]
+        )
+    ]
+    assert [chunk["content"] for chunk in chunks] == ["ready"]
+    assert actual_gateway.usage()["ollama:fixture:latest"] == 3
+
+
+@pytest.mark.asyncio
+async def test_gateway_bounded_stream_rejects_malformed_before_yield(
+    monkeypatch, actual_gateway
+):
+    async def respond(self, request):
+        return httpx.Response(
+            200,
+            json={
+                "model": "fixture:latest",
+                "done": True,
+                "message": {"content": "unvalidated"},
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    with pytest.raises(ProviderError):
+        async for _ in actual_gateway.complete_stream(task_type="ollama", messages=[]):
+            pytest.fail("Unvalidated content must not be emitted")
+
+
+@pytest.mark.asyncio
+async def test_gateway_requires_explicit_remote_mode(monkeypatch):
+    from jarvis.ai.gateway import ModelGateway
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "openai_api_key", None)
+    monkeypatch.setattr(settings, "ollama_base_url", "http://ollama:11434")
+    monkeypatch.setattr(settings, "ollama_default_model", "fixture:latest")
+    monkeypatch.setattr(settings, "ollama_bounded_local", True)
+    seen = []
+
+    async def respond(self, request):
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"message": {"content": "remote"}})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    with pytest.raises(ProviderError):
+        await ModelGateway().complete(
+            task_type="ollama", messages=[], bounded_local=False
+        )
+    assert seen == []
+    monkeypatch.setattr(settings, "ollama_bounded_local", False)
+    result = await ModelGateway().complete(task_type="ollama", messages=[])
+    assert result["response"] == "remote"
+    assert seen[0]["options"]["num_predict"] == 4096
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stream", [False, True])
+async def test_conversation_handlers_use_bounded_gateway(
+    monkeypatch, actual_gateway, stream
+):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
+    from uuid import uuid4
+
+    from jarvis.api import conversations
+
+    monkeypatch.setattr(conversations, "gateway", actual_gateway)
+    monkeypatch.setattr(
+        conversations,
+        "get_current_user",
+        AsyncMock(return_value=SimpleNamespace(id=uuid4())),
+    )
+    monkeypatch.setattr(
+        conversations,
+        "get_or_create_user_tenant",
+        AsyncMock(return_value=SimpleNamespace(id=uuid4())),
+    )
+    session = MagicMock()
+    conversation = MagicMock()
+    conversation.scalar_one_or_none.return_value = object()
+    history = MagicMock()
+    history.scalars.return_value.all.return_value = [
+        SimpleNamespace(role="user", content="hi")
+    ]
+    session.execute = AsyncMock(side_effect=[conversation, history])
+    session.commit = AsyncMock()
+    session.refresh = AsyncMock(
+        side_effect=lambda message: setattr(message, "id", uuid4())
+    )
+
+    async def respond(self, request):
+        payload = json.loads(request.content)
+        assert payload["stream"] is False
+        assert payload["options"]["num_predict"] == 256
+        return httpx.Response(
+            200,
+            json={
+                "model": "fixture:latest",
+                "done": True,
+                "done_reason": "stop",
+                "message": {"content": "ready"},
+                "prompt_eval_count": 2,
+                "eval_count": 1,
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    kwargs = {
+        "conversation_id": uuid4(),
+        "request": conversations.ChatRequest(message="hi", task_type="ollama"),
+        "session": session,
+        "_": None,
+        "authorization": None,
+    }
+    if stream:
+        response = await conversations.chat_stream(**kwargs)
+        chunks = [chunk async for chunk in response.body_iterator]
+        assert any('"content": "ready"' in chunk for chunk in chunks)
+    else:
+        response = await conversations.chat(**kwargs)
+        assert response.response == "ready"
+    assert actual_gateway.usage()["ollama:fixture:latest"] == 3
+
+
+@pytest.mark.parametrize(
+    "updates",
+    [
+        {"prompt_eval_count": 0},
+        {"prompt_eval_count": 2049},
+        {"eval_count": 0},
+        {"eval_count": 33},
+        {"done_reason": None},
+    ],
+)
+def test_bounded_usage_rejects_invalid_present_metadata(monkeypatch, updates):
+    body = {
+        "model": "fixture:latest",
+        "done": True,
+        "done_reason": "stop",
+        "message": {"content": "ready"},
+        "prompt_eval_count": 2,
+        "eval_count": 1,
+    }
+    body.update(updates)
+    with pytest.raises(ProviderError):
+        call(monkeypatch, json.dumps(body).encode())

@@ -390,13 +390,20 @@ class OllamaProviderAdapter(ProviderAdapter):
             or message.get("tool_calls")
         ):
             raise ProviderError("Unexpected local model response")
+        if bounded and (
+            "prompt_eval_count" not in data
+            or "eval_count" not in data
+            or "done_reason" not in data
+        ):
+            raise ProviderError("Missing bounded local inference result metadata")
         prompt = data.get("prompt_eval_count", 0)
         tokens = data.get("eval_count", 0)
         if any(type(value) is not int or value < 0 for value in (prompt, tokens)):
             raise ProviderError("Invalid Ollama usage")
         if bounded and (
-            tokens > payload["options"]["num_predict"]
-            or data.get("done_reason", "stop") != "stop"
+            not 1 <= prompt <= payload["options"]["num_ctx"]
+            or not 1 <= tokens <= payload["options"]["num_predict"]
+            or data.get("done_reason") != "stop"
         ):
             raise ProviderError("Unexpected bounded local inference result")
         return {

@@ -119,6 +119,10 @@ class Settings(BaseSettings):
         default=None,
         description="Ollama base URL (default: http://localhost:11434)",
     )
+    ollama_bounded_local: bool = Field(
+        default=True,
+        description="Require bounded loopback Ollama admission; disable only for trusted remote Ollama",
+    )
     ollama_default_model: str | None = Field(
         default="llama3",
         description="Default Ollama model name used when the ollama provider is registered",

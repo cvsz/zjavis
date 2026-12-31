@@ -246,8 +246,17 @@ class ModelGateway:
         if adapter is None:
             raise ProviderError(f"Provider not registered: {route.provider}")
 
+        # Trusted configuration controls admission, never an API caller's false override.
+        bounded = route.provider == "ollama" and (
+            settings.ollama_bounded_local or kwargs.get("bounded_local", False)
+        )
+        if bounded:
+            kwargs["bounded_local"] = True
+            kwargs.setdefault("max_tokens", 256)
         # Assemble context with token budget
         max_tokens = route.capability.max_context_tokens
+        if bounded:
+            max_tokens = min(max_tokens, 2048)
         assembled_messages = assemble_context(messages, max_tokens=max_tokens)
 
         # Estimate token count for budget check
@@ -320,6 +329,23 @@ class ModelGateway:
         adapter = self._providers.get(route.provider)
         if adapter is None:
             raise ProviderError(f"Provider not registered: {route.provider}")
+
+        # Bounded local responses are admitted as a whole before emitting any
+        # content. This uses the same budget checks and accounting as chat.
+        if route.provider == "ollama" and (
+            settings.ollama_bounded_local or kwargs.get("bounded_local", False)
+        ):
+            result = await self.complete(
+                task_type=task_type, messages=messages, **kwargs
+            )
+            yield {
+                "provider": result["provider"],
+                "model": result["model"],
+                "task_type": result["task_type"],
+                "content": result["response"],
+                "finish_reason": result["finish_reason"],
+            }
+            return
 
         self.logger.info(
             "Model streaming requested",

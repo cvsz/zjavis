@@ -67,6 +67,7 @@ services:
       JARVIS_HOST: 0.0.0.0
       JARVIS_PORT: 8000
       JARVIS_OLLAMA_BASE_URL: http://ollama:11434
+      JARVIS_OLLAMA_BOUNDED_LOCAL: ${JARVIS_OLLAMA_BOUNDED_LOCAL:-true}
     ports:
       - "8000:8000"
     volumes:
