@@ -117,7 +117,7 @@ class Settings(BaseSettings):
     )
     ollama_base_url: str | None = Field(
         default=None,
-        description="Ollama base URL (default: http://localhost:11434)",
+        description="Ollama base URL (unset disables provider; bounded local requires http://127.0.0.1:11434)",
     )
     ollama_bounded_local: bool = Field(
         default=True,

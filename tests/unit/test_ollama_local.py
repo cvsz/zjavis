@@ -442,3 +442,83 @@ async def test_compose_default_uses_bounded_local_gateway(monkeypatch):
     assert override["services"]["jarvis"]["ports"] == [
         "127.0.0.1:${JARVIS_OLLAMA_HOST_PORT:-11434}:11434"
     ]
+
+
+@pytest.mark.parametrize("status", [302, 401, 503])
+@pytest.mark.asyncio
+async def test_unbounded_stream_http_errors_are_sanitized(monkeypatch, caplog, status):
+    async def respond(self, request):
+        return httpx.Response(status, stream=httpx.ByteStream(b"private-fixture"))
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    adapter = OllamaProviderAdapter("ollama", None, "http://127.0.0.1:11434")
+    with pytest.raises(
+        ProviderError, match=f"Ollama provider streaming error: {status}"
+    ) as error:
+        async for _ in adapter.complete_stream(model="fixture:latest", messages=[]):
+            pytest.fail("HTTP error must not yield content")
+    assert error.value.__suppress_context__
+    assert "private-fixture" not in str(error.value)
+    assert "private-fixture" not in caplog.text
+    assert all(
+        "private-fixture" not in str(record.__dict__) for record in caplog.records
+    )
+
+
+@pytest.mark.parametrize("midstream", [False, True])
+@pytest.mark.asyncio
+async def test_unbounded_stream_transport_errors_are_sanitized(
+    monkeypatch, caplog, midstream
+):
+    class FailingStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'{"message":{"content":"prefix"},"done":false}\n'
+            raise httpx.ReadError("private-fixture")
+
+        async def aclose(self):
+            pass
+
+    async def respond(self, request):
+        if midstream:
+            return httpx.Response(200, stream=FailingStream())
+        raise httpx.ConnectError("private-fixture", request=request)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    adapter = OllamaProviderAdapter("ollama", None, "http://127.0.0.1:11434")
+    pieces = []
+    with pytest.raises(
+        ProviderError, match="^Ollama provider streaming connection error$"
+    ) as error:
+        async for piece in adapter.complete_stream(model="fixture:latest", messages=[]):
+            pieces.append(piece["content"])
+    assert pieces == (["prefix"] if midstream else [])
+    assert error.value.__suppress_context__
+    assert "private-fixture" not in str(error.value)
+    assert "private-fixture" not in caplog.text
+    assert all(
+        "private-fixture" not in str(record.__dict__) for record in caplog.records
+    )
+
+
+@pytest.mark.asyncio
+async def test_unbounded_stream_keeps_valid_chunk_semantics(monkeypatch):
+    async def respond(self, request):
+        payload = json.loads(request.content)
+        assert payload["stream"] is True
+        assert payload["options"]["num_predict"] == 4096
+        return httpx.Response(
+            200,
+            stream=httpx.ByteStream(
+                b'{"message":{"content":"hel"},"done":false}\n'
+                b'{"message":{"content":"lo"},"done":true}\n'
+            ),
+        )
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    adapter = OllamaProviderAdapter("ollama", None, "http://127.0.0.1:11434")
+    chunks = [
+        chunk
+        async for chunk in adapter.complete_stream(model="fixture:latest", messages=[])
+    ]
+    assert [chunk["content"] for chunk in chunks] == ["hel", "lo"]
+    assert chunks[-1]["finish_reason"] == "stop"
