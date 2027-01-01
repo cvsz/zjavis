@@ -37,8 +37,11 @@ services:
   ollama:
     image: ollama/ollama:0.5.7
     container_name: jarvis-ollama
-    ports:
-      - "11434:11434"
+    # Share Jarvis's network namespace so bounded admission uses literal loopback.
+    # Ollama starts after Jarvis; Jarvis itself does not require Ollama to start.
+    network_mode: "service:jarvis"
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
     volumes:
       - jarvis_ollama_data:/root/.ollama
     healthcheck:
@@ -66,7 +69,8 @@ services:
       JARVIS_APP_SECRET: ${JARVIS_APP_SECRET:?set in .env}
       JARVIS_HOST: 0.0.0.0
       JARVIS_PORT: 8000
-      JARVIS_OLLAMA_BASE_URL: http://ollama:11434
+      JARVIS_OLLAMA_BASE_URL: http://127.0.0.1:11434
+      JARVIS_OLLAMA_BOUNDED_LOCAL: ${JARVIS_OLLAMA_BOUNDED_LOCAL:-true}
     ports:
       - "8000:8000"
     volumes:

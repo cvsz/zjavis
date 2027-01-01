@@ -1,0 +1,6 @@
+# Optional host access to the Compose Ollama companion. Do not enable if a
+# native Ollama already owns the chosen host port. Gateway loopback is unchanged.
+services:
+  jarvis:
+    ports:
+      - "127.0.0.1:${JARVIS_OLLAMA_HOST_PORT:-11434}:11434"

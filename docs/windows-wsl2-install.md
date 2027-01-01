@@ -162,6 +162,23 @@ docker-compose up --build
 ```
 
 This starts PostgreSQL, Redis, Ollama, and the JARVIS API together.
+Ollama shares the Jarvis network namespace, and the gateway uses
+`http://127.0.0.1:11434` with bounded local inference enabled by default.
+Jarvis can start without Ollama; starting Ollama requires Jarvis's running
+network namespace. If Jarvis is recreated, recreate its Ollama companion as
+well. The API keeps its existing port 8000 publication. Ollama has no
+host port publication by default, so Jarvis does not conflict with an
+existing native Ollama even if the optional Compose companion is omitted.
+To access the Compose companion directly from the host, explicitly use
+`docker compose -f docker-compose.yml -f docker-compose.ollama-host.yml up --build`
+and optionally set `JARVIS_OLLAMA_HOST_PORT` to an unused host port
+(default 11434). This publishes on the host loopback only; the gateway
+still uses container loopback port 11434. The Docker bridge and both containers
+must be trusted: they share loopback sockets, and the Ollama listener is
+reachable by peers on the project bridge. This is not a security boundary
+between the two services or an outbound network firewall. For independent
+Ollama lifecycle, use the direct local Python installation with a trusted
+loopback Ollama server.
 
 ---
 
