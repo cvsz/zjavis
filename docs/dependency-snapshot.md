@@ -46,3 +46,35 @@ container need their own applicable wheel locks, verified installs,
 dependency audit and full application checks. Never bypass hosted checks,
 treat missing target evidence as a pass, or mutate the shared global
 environment to match this lock.
+
+## Docker target
+
+The application image pins the official Python 3.14.11 slim-trixie
+Linux/amd64 platform manifest SHA256
+`8548aabd3961a19911cca28aabb3791b9301a018a99af27e5105b49db1b15b12`
+for **both** build and runtime. Official registry platform-manifest bytes
+matched that digest; image config declares linux/amd64 and Python 3.14.11.
+This patch-level release supersedes 3.14.10 and contains security fixes
+([release](https://www.python.org/downloads/release/python-31411/)).
+The existing 63 byte-verified glibc CPython 3.14 wheel filenames match the
+previous slim-trixie interpreter tags; confirm compatibility on the new
+exact image during build. Other Docker architectures are not supported
+by this lock.
+
+Official CPython v3.14.11 source lists pip 26.3 in ensurepip's bundle;
+the official image build invokes ensurepip. A public advisory audit of
+that expected exact pip version found no known vulnerabilities at the
+time of review. The Dockerfile checks the installed venv pip version
+against that expectation and fails closed if it differs; there is no
+mutable pip upgrade. The actual base image interpreter, pip, and OS
+inventory are **not yet runtime-verified**. Wheel installation explicitly
+requires hashes, binary wheels, no dependency resolution and a final pip
+compatibility check. No mutable build-tool OS package install is needed.
+
+Build qualification must confirm the pinned base, exact wheel lock and
+non-root runtime function together; validate the image's installed package
+closure, fresh dependency audit, startup/restart and application integration
+before promotion. The base Python and Debian OS patch level require
+explicit vulnerability scanning and controlled digest updates. This
+change does not establish byte-identical final image reproducibility,
+comprehensive base OS security qualification or multi-platform support.

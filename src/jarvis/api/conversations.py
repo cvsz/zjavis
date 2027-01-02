@@ -11,7 +11,7 @@ import re
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from jarvis.ai.gateway import gateway
 from jarvis.api.auth import get_current_user
 from jarvis.auth import get_or_create_user_tenant, require_policy
-from jarvis.core.exceptions import NotFoundError, ValidationError
+from jarvis.core.exceptions import NotFoundError, ProviderError, ValidationError
 from jarvis.core.logging import get_logger
 from jarvis.core.security import Permission
 from jarvis.db import get_session
@@ -107,7 +107,7 @@ async def create_conversation(
     session: AsyncSession = Depends(get_session),  # noqa: B008
     _: None = Depends(
         require_policy(
-            required_permission=Permission.READ,
+            required_permission=Permission.DATABASE_MUTATE,
             action="create conversation",
             risk_level="low",
         )
@@ -139,6 +139,9 @@ async def create_conversation(
 @router.get("", response_model=list[ConversationResponse])
 async def list_conversations(
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="list conversations")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[ConversationResponse]:
     """List conversations for the authenticated user."""
@@ -167,6 +170,9 @@ async def list_conversations(
 async def get_conversation(
     conversation_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="get conversation")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> ConversationResponse:
     """Get a single conversation by ID."""
@@ -202,7 +208,7 @@ async def create_message(
     session: AsyncSession = Depends(get_session),  # noqa: B008
     _: None = Depends(
         require_policy(
-            required_permission=Permission.READ,
+            required_permission=Permission.DATABASE_MUTATE,
             action="create message",
             risk_level="low",
         )
@@ -253,6 +259,17 @@ async def create_message(
     )
 
 
+def _require_chat_gateway() -> None:
+    """Reject unavailable production inference before persisting any message."""
+    try:
+        gateway.require_enabled()
+    except ProviderError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Model gateway is disabled",
+        ) from exc
+
+
 @router.post(
     "/{conversation_id}/chat",
     response_model=ChatResponse,
@@ -264,7 +281,7 @@ async def chat(
     session: AsyncSession = Depends(get_session),  # noqa: B008
     _: None = Depends(
         require_policy(
-            required_permission=Permission.READ,
+            required_permission=Permission.DATABASE_MUTATE,
             action="send chat message",
             risk_level="low",
         )
@@ -277,6 +294,7 @@ async def chat(
     model gateway. Returns both messages with the AI response.
     """
     user = await get_current_user(session, authorization)
+    _require_chat_gateway()
     tenant = await get_or_create_user_tenant(session, user)
 
     result = await session.execute(
@@ -374,7 +392,7 @@ async def chat_stream(
     session: AsyncSession = Depends(get_session),  # noqa: B008
     _: None = Depends(
         require_policy(
-            required_permission=Permission.READ,
+            required_permission=Permission.DATABASE_MUTATE,
             action="stream chat message",
             risk_level="low",
         )
@@ -387,6 +405,7 @@ async def chat_stream(
     model gateway's streaming capability.
     """
     user = await get_current_user(session, authorization)
+    _require_chat_gateway()
     tenant = await get_or_create_user_tenant(session, user)
 
     result = await session.execute(

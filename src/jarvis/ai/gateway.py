@@ -195,6 +195,12 @@ class ModelGateway:
             },
         )
 
+    @staticmethod
+    def require_enabled() -> None:
+        """Fail closed in production before routing, persistence or inference."""
+        if settings.app_env == "production" and not settings.model_gateway_enabled:
+            raise ProviderError("Model gateway is disabled")
+
     def route(self, *, task_type: str = "default") -> ModelRoute:
         """Select a model route for the given task type.
 
@@ -207,6 +213,7 @@ class ModelGateway:
         Raises:
             ProviderError: If no route exists for the task type.
         """
+        self.require_enabled()
         if "default" not in self._routes:
             raise ProviderError("Default model gateway configuration is invalid")
         route = self._routes.get(task_type)
@@ -329,6 +336,7 @@ class ModelGateway:
         *,
         bounded: bool = False,
     ) -> tuple[int, Reservation | None]:
+        self.require_enabled()
         if not self._durable_budget_enabled():
             return self._reserve(route, estimated, kwargs), None
         from jarvis.ai import budget

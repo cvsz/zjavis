@@ -24,11 +24,13 @@ router = APIRouter(prefix="/api/v1/smart-environment", tags=["smart-environment"
 
 def _require_enabled() -> None:
     """Return an explicit unavailable response for a disabled feature."""
-    if not smart_environment.enabled:
+    try:
+        smart_environment.require_enabled()
+    except RuntimeError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Smart environment is disabled",
-        )
+            detail=str(exc),
+        ) from exc
 
 
 class DeviceStateRequest(BaseModel):
@@ -47,6 +49,9 @@ class DeviceStateResponse(BaseModel):
 @router.get("/devices", response_model=DeviceListResponse)
 async def list_devices(
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="list devices")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> DeviceListResponse:
     """List all available smart environment devices."""
@@ -60,6 +65,9 @@ async def list_devices(
 async def get_device_state(
     device_id: str,
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="get device state")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> DeviceStateResponse:
     """Get the current state of a device."""

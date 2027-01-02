@@ -602,16 +602,23 @@ class VoiceService:
         self.provider = provider or LocalVoiceProvider()
         self.enabled = enabled
 
-    def _require_enabled(self) -> None:
+    def require_enabled(self) -> None:
         if not self.enabled:
             raise RuntimeError(
                 "Voice interface is disabled. Set JARVIS_VOICE_ENABLED=true to enable."
+            )
+        if (
+            settings.app_env != "development"
+            and type(self.provider) is not LocalVoiceProvider
+        ):
+            raise RuntimeError(
+                "External voice provider is not qualified for deployment"
             )
 
     async def speech_to_text(
         self, *, audio_bytes: bytes, language: str | None = None
     ) -> dict[str, Any]:
-        self._require_enabled()
+        self.require_enabled()
         validate_audio(audio_bytes)
         start = time.time()
         outcome = "success"
@@ -641,7 +648,7 @@ class VoiceService:
         voice: str | None = None,
         language: str | None = None,
     ) -> dict[str, Any]:
-        self._require_enabled()
+        self.require_enabled()
         start = time.time()
         outcome = "success"
         try:

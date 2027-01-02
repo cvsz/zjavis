@@ -24,6 +24,7 @@ def main() -> None:
         port=settings.port,
         workers=settings.workers,
         log_level=settings.log_level,
+        access_log=False,  # request middleware logs bounded route templates instead
     )
 
 

@@ -77,6 +77,13 @@ async def speech_to_text(
         )
     await get_current_user(session, authorization)
     try:
+        voice.require_enabled()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Voice provider is unavailable",
+        ) from exc
+    try:
         audio_bytes = base64.b64decode(request.audio_b64)
     except Exception as exc:
         raise HTTPException(
@@ -142,6 +149,13 @@ async def text_to_speech(
             detail="Voice interface is disabled. Set JARVIS_VOICE_ENABLED=true to enable.",
         )
     await get_current_user(session, authorization)
+    try:
+        voice.require_enabled()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Voice provider is unavailable",
+        ) from exc
     start = time.time()
     outcome = "success"
     try:

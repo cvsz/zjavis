@@ -32,3 +32,37 @@ implicit tenant selection and preserves existing API request/response models;
 it does not implement those larger policy or migration changes. Existing
 sessions, role assignments, and approval state require independent
 qualification before rollout.
+
+Generic protected resource retrieval and memory search require the explicit
+`system.read` permission, in addition to existing tenant/owner restrictions.
+This includes conversation, memory, task, agent, approval and enabled device
+read endpoints. Approval review additionally requires the separate approver
+capability to view other requesters' approvals within the tenant. Login,
+logout, current-session profile, health and non-sensitive settings remain
+available according to their existing authentication or public-read contracts.
+
+Conversation creation, message creation, chat and streaming chat require
+`database.mutate` because they persist records; chat can additionally consume
+the configured model budget. A role with only `system.read` cannot perform
+these writes or invoke model inference through the conversation API. Existing
+production role assignments must explicitly grant the appropriate established
+permissions; no new permission identifiers, schema changes or automatic
+role grants are introduced by this correction.
+
+In production, conversation chat rejects a disabled model gateway before
+persisting user messages or admitting model usage. External smart-environment
+providers (including MQTT) are not qualified for deployment and are rejected
+before discovery, state reads or state changes, even when the feature flag
+is enabled. Only the side-effect-free local placeholder is admitted outside
+development; do not enable physical device control without a separately
+qualified device-ownership and action-bound approval protocol. Development
+provider behavior is unchanged.
+
+Voice and vision remain disabled by default. Outside development, only
+the exact local placeholder providers are admitted. Azure, Google, AWS,
+NVIDIA and OpenAI media adapters are not qualified for deployment and are
+rejected before decoding or forwarding user media to a provider, independently
+of the model gateway cloud-fallback flag. No cloud media service is enabled
+or purchased by this correction. Disabled defaults and development provider
+behavior remain unchanged; local placeholders do not imply a qualified local
+STT/TTS/vision implementation.

@@ -85,6 +85,9 @@ async def request_approval(
 @router.get("", response_model=list[ApprovalResponse])
 async def list_approvals(
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="list approvals")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
     state: str | None = None,
     limit: int = 50,
@@ -122,6 +125,9 @@ async def list_approvals(
 async def get_approval(
     approval_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="get approval")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> ApprovalResponse:
     """Get a single approval by ID, scoped to the user's tenant."""

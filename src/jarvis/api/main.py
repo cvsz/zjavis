@@ -6,10 +6,12 @@ endpoints, authentication routes, and global error handling.
 
 from __future__ import annotations
 
+import asyncio
+import re
 import time
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,6 +40,7 @@ from jarvis.core.exceptions import (
 )
 from jarvis.core.logging import get_logger, setup_logging
 from jarvis.core.metrics import record_request
+from jarvis.core.tracing import ApplicationTracing
 from jarvis.db.session import dispose_engine
 from jarvis.ui.routes import router as ui_router
 
@@ -106,16 +109,25 @@ def _get_or_create_request_id(request: Request) -> str:
     can match requests to responses.
     """
     request_id = request.headers.get("x-request-id")
-    if request_id:
-        return request_id.strip()
+    if request_id and re.fullmatch(r"[A-Za-z0-9._-]{1,128}", request_id):
+        return request_id
     return uuid.uuid4().hex
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Application lifespan: dispose of the database engine on shutdown."""
-    yield
-    await dispose_engine()
+    """Own tracing and database resources for this app instance."""
+    # Also suppress raw URL access logs when started through an ASGI CLI.
+    get_logger("uvicorn.access").disabled = True
+    tracing = ApplicationTracing()
+    app.state.tracing = tracing
+    try:
+        yield
+    finally:
+        try:
+            await dispose_engine()
+        finally:
+            await asyncio.to_thread(tracing.shutdown)
 
 
 def create_app() -> FastAPI:
@@ -170,46 +182,63 @@ def create_app() -> FastAPI:
     async def security_and_metrics_middleware(
         request: Request, call_next: Callable[[Request], Awaitable[JSONResponse]]
     ) -> JSONResponse:
-        # Correlation ID for end-to-end request traceability.
+        # Preserve bounded client ID echo, but use a separate unpredictable
+        # server ID for logs and traces; client-controlled values never enter
+        # telemetry. The additional response header enables correlation.
         request_id = _get_or_create_request_id(request)
-
-        # Rate limiting (applies to all endpoints except health/metrics)
-        path = request.url.path
-        if path not in ("/health", "/ready", "/metrics"):
-            key = _client_key(request)
-            if not _check_rate_limit(key):
-                return JSONResponse(
-                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content={
-                        "error": "rate_limited",
-                        "message": "Too many requests. Please try again later.",
-                        "details": {},
-                    },
-                    headers={
-                        "Retry-After": str(_RATE_LIMIT_WINDOW_SECONDS),
-                        "X-Request-ID": request_id,
-                    },
+        correlation_id = uuid.uuid4().hex
+        start = time.monotonic()
+        tracing = getattr(request.app.state, "tracing", None)
+        span_context = tracing.request_span() if tracing else nullcontext(None)
+        status_code = 500
+        with span_context as span:
+            try:
+                path = request.url.path
+                if path not in ("/health", "/ready", "/metrics") and not (
+                    _check_rate_limit(_client_key(request))
+                ):
+                    response = JSONResponse(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        content={
+                            "error": "rate_limited",
+                            "message": "Too many requests. Please try again later.",
+                            "details": {},
+                        },
+                        headers={"Retry-After": str(_RATE_LIMIT_WINDOW_SECONDS)},
+                    )
+                else:
+                    response = await call_next(request)
+                status_code = response.status_code
+                response.headers["X-Content-Type-Options"] = "nosniff"
+                response.headers["X-Frame-Options"] = "DENY"
+                response.headers["Referrer-Policy"] = "no-referrer"
+                response.headers["Content-Security-Policy"] = (
+                    "default-src 'self'; media-src 'self' blob:"
                 )
-
-        start = time.time()
-        try:
-            response: JSONResponse = await call_next(request)
-        except Exception:
-            duration = time.time() - start
-            _record_http_request(request, 500, duration)
-            raise
-        duration = time.time() - start
-        _record_http_request(request, response.status_code, duration)
-
-        # Security headers
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; media-src 'self' blob:"
-        )
-        response.headers["X-Request-ID"] = request_id
-        return response
+                response.headers["X-Request-ID"] = request_id
+                response.headers["X-Correlation-ID"] = correlation_id
+                return response
+            except asyncio.CancelledError:
+                status_code = 499
+                raise
+            finally:
+                duration = time.monotonic() - start
+                _record_http_request(request, status_code, duration)
+                route = request.scope.get("route")
+                endpoint = getattr(route, "path", None) or "unmatched"
+                method = request.method if request.method in _HTTP_METHODS else "OTHER"
+                if span is not None:
+                    span.set_attribute("http.route", endpoint)
+                    span.set_attribute("http.request.method", method)
+                    span.set_attribute("http.response.status_code", status_code)
+                    span.set_attribute("jarvis.correlation_id", correlation_id)
+                logger.info(
+                    "HTTP request correlation_id=%s method=%s route=%s status=%s",
+                    correlation_id,
+                    method,
+                    endpoint,
+                    status_code,
+                )
 
     # Metrics endpoint for Prometheus scraping.
     @app.get("/metrics", include_in_schema=False)

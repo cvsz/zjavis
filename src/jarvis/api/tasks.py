@@ -114,6 +114,9 @@ async def create_task(
 @router.get("", response_model=list[TaskResponse])
 async def list_tasks(
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="list tasks")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
     state: str | None = None,
     task_type: str | None = None,
@@ -155,6 +158,9 @@ async def list_tasks(
 async def get_task(
     task_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="get task")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> TaskResponse:
     """Get a single task by ID."""

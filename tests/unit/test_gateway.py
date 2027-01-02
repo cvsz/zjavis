@@ -340,6 +340,7 @@ async def test_budget_production_multiple_workers_uses_durable_store(monkeypatch
 
     monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
     monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "model_gateway_enabled", True)
     monkeypatch.setattr(settings, "workers", 2)
     admission = AsyncMock(return_value=budget.Reservation(uuid4(), 9))
     settle = AsyncMock()
@@ -360,6 +361,7 @@ async def test_budget_store_unavailable_does_not_call_provider(monkeypatch):
 
     monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
     monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "model_gateway_enabled", True)
     monkeypatch.setattr(
         budget,
         "reserve",
@@ -385,6 +387,7 @@ async def test_bounded_production_reservation_uses_full_context_upper_bound(
 
     monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
     monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "model_gateway_enabled", True)
     monkeypatch.setattr(settings, "ollama_base_url", "http://127.0.0.1:11434")
     monkeypatch.setattr(settings, "ollama_default_model", "fixture:latest")
     monkeypatch.setattr(settings, "ollama_bounded_local", True)
@@ -428,3 +431,42 @@ async def test_latest_message_overflow_fails_closed(monkeypatch):
     with pytest.raises(ProviderError, match="Latest context message"):
         await gateway.complete(messages=[{"role": "user", "content": "x" * 17000}])
     runner.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stream", [False, True])
+async def test_disabled_production_gateway_blocks_all_admission(monkeypatch, stream):
+    from unittest.mock import AsyncMock
+
+    from jarvis.ai import budget
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "model_gateway_enabled", False)
+    monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
+    monkeypatch.setattr(settings, "ollama_base_url", "http://127.0.0.1:11434")
+    monkeypatch.setattr(settings, "ollama_default_model", "fixture:latest")
+    monkeypatch.setattr(settings, "ollama_bounded_local", True)
+    gateway = ModelGateway()
+    provider = AsyncMock()
+    admission = AsyncMock(
+        side_effect=AssertionError("disabled gateway admitted budget")
+    )
+    monkeypatch.setattr(gateway._providers["ollama"], "complete", provider)
+    monkeypatch.setattr(budget, "reserve", admission)
+    with pytest.raises(ProviderError, match="Model gateway is disabled"):
+        if stream:
+            await anext(gateway.complete_stream(task_type="ollama", messages=[]))
+        else:
+            await gateway.complete(task_type="ollama", messages=[])
+    admission.assert_not_called()
+    provider.assert_not_called()
+
+
+def test_disabled_production_gateway_rejects_direct_route(monkeypatch):
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "model_gateway_enabled", False)
+    with pytest.raises(ProviderError, match="Model gateway is disabled"):
+        ModelGateway().route()

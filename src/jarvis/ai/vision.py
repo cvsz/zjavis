@@ -540,10 +540,17 @@ class VisionService:
         self.enabled = enabled
         self.device = self.provider.device
 
-    def _require_enabled(self) -> None:
+    def require_enabled(self) -> None:
         if not self.enabled:
             raise RuntimeError(
                 "Vision interface is disabled. Set JARVIS_VISION_ENABLED=true to enable."
+            )
+        if (
+            settings.app_env != "development"
+            and type(self.provider) is not LocalVisionProvider
+        ):
+            raise RuntimeError(
+                "External vision provider is not qualified for deployment"
             )
 
     async def describe_image(
@@ -552,7 +559,7 @@ class VisionService:
         image_bytes: bytes,
         prompt: str | None = None,
     ) -> dict[str, Any]:
-        self._require_enabled()
+        self.require_enabled()
         validate_image(image_bytes)
         start = time.time()
         outcome = "success"
@@ -580,7 +587,7 @@ class VisionService:
         image_bytes: bytes,
         questions: list[str],
     ) -> dict[str, Any]:
-        self._require_enabled()
+        self.require_enabled()
         validate_image(image_bytes)
         start = time.time()
         outcome = "success"
