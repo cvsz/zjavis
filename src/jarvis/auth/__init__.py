@@ -5,7 +5,7 @@ token creation, session management, and policy-based authorization.
 from __future__ import annotations
 
 import hashlib
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -140,7 +140,12 @@ async def authenticate_user(
     return user
 
 
-def create_tokens_for_user(user: User) -> dict[str, str]:
+def create_tokens_for_user(
+    user: User,
+    *,
+    session_id: UUID | None = None,
+    expires_delta: timedelta | None = None,
+) -> dict[str, str]:
     """Create access and refresh tokens for an authenticated user.
 
     Args:
@@ -149,12 +154,11 @@ def create_tokens_for_user(user: User) -> dict[str, str]:
     Returns:
         A dict with ``access_token`` and ``refresh_token``.
     """
+    claims = {"username": user.username, "is_superuser": user.is_superuser}
+    if session_id is not None:
+        claims["sid"] = str(session_id)
     jwt_token = create_access_token(
-        str(user.id),
-        additional_claims={
-            "username": user.username,
-            "is_superuser": user.is_superuser,
-        },
+        str(user.id), additional_claims=claims, expires_delta=expires_delta
     )
     refresh_token = generate_secure_token()
     return {

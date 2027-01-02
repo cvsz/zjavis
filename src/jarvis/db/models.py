@@ -8,9 +8,12 @@ and tenant-aware constraints where applicable.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     ForeignKey,
@@ -21,7 +24,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from jarvis.db.session import Base
 
@@ -238,8 +241,14 @@ class Session(Base, TimestampMixin):
         index=True,
     )
     token_hash = Column(String(255), nullable=False, index=True)
+    refresh_token_hash = Column(String(64), nullable=True)
+    refresh_expires_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     is_revoked = Column(Boolean, default=False, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("refresh_token_hash", name="uq_sessions_refresh_token_hash"),
+    )
 
     user = relationship("User", back_populates="sessions")
     tenant = relationship("Tenant")
@@ -446,3 +455,52 @@ class AuditEvent(Base, TimestampMixin):
     occurred_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class ModelBudgetWindow(Base):
+    """Global model budget window, shared by production workers."""
+
+    __tablename__ = "model_budget_windows"
+    __table_args__ = (
+        CheckConstraint(
+            'charged >= 0 AND charged <= "limit"', name="ck_budget_window_charge"
+        ),
+        CheckConstraint(
+            ' "limit" > 0 AND window_seconds > 0 ', name="ck_budget_window_policy"
+        ),
+        CheckConstraint("ends_at > started_at", name="ck_budget_window_duration"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    limit: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    window_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    charged: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class ModelBudgetReservation(Base):
+    """A precharged request; successful settlements are one-time."""
+
+    __tablename__ = "model_budget_reservations"
+    __table_args__ = (
+        CheckConstraint(
+            "reserved > 0 AND charged > 0 AND charged <= reserved",
+            name="ck_budget_reservation_charge",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    window_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("model_budget_windows.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    provider: Mapped[str] = mapped_column(String(128), nullable=False)
+    model: Mapped[str] = mapped_column(String(128), nullable=False)
+    reserved: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    charged: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    settled: Mapped[bool] = mapped_column(Boolean, nullable=False)

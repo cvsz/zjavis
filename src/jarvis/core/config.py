@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(
         default=30, description="Access token expiration in minutes"
     )
+    refresh_token_expire_days: int = Field(
+        default=7, ge=1, le=30, description="Absolute refresh session lifetime in days"
+    )
     algorithm: str = Field(default="HS256", description="JWT signing algorithm")
 
     # --- AI / Model Gateway ------------------------------------------------

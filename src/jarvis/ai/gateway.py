@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from jarvis.ai.context import assemble_context, estimate_budget_usage, estimate_tokens
 from jarvis.ai.provider import (
@@ -23,6 +23,9 @@ from jarvis.ai.provider import (
 from jarvis.core.config import settings
 from jarvis.core.exceptions import ProviderError
 from jarvis.core.logging import get_logger
+
+if TYPE_CHECKING:
+    from jarvis.ai.budget import Reservation
 
 logger = get_logger(__name__)
 
@@ -247,8 +250,6 @@ class ModelGateway:
             or settings.model_gateway_budget_limit < 1
         ):
             raise ProviderError("Invalid model budget configuration")
-        if settings.app_env == "production" and settings.workers != 1:
-            raise ProviderError("Model budget requires a single production worker")
 
         self._roll_window()
         current_usage = sum(self._usage.values()) + sum(self._reserved.values())
@@ -314,6 +315,61 @@ class ModelGateway:
         self._reserved[key] = self._reserved.get(key, 0) + reserved
         return reserved
 
+    @staticmethod
+    def _durable_budget_enabled() -> bool:
+        return settings.app_env == "production" and bool(
+            settings.model_gateway_budget_enabled
+        )
+
+    async def _admit(
+        self,
+        route: ModelRoute,
+        estimated: int,
+        kwargs: dict[str, Any],
+        *,
+        bounded: bool = False,
+    ) -> tuple[int, Reservation | None]:
+        if not self._durable_budget_enabled():
+            return self._reserve(route, estimated, kwargs), None
+        from jarvis.ai import budget
+
+        # Bounded Ollama enforces the provider-side CPU/context/prediction cap.
+        # Reserve its full maximum, not a potentially inaccurate tokenizer estimate.
+        if route.provider == "ollama" and bounded:
+            tokens = 2048 + kwargs["max_tokens"]
+        elif route.provider == "local":
+            tokens = max(1, estimated) + kwargs["max_tokens"]
+        else:
+            raise ProviderError("Provider lacks a verified production token bound")
+        reservation = await budget.reserve(
+            provider=route.provider,
+            model=route.model,
+            tokens=tokens,
+            limit=settings.model_gateway_budget_limit,
+            window_seconds=settings.model_gateway_budget_window_seconds,
+        )
+        return tokens, reservation
+
+    async def _settle(
+        self,
+        route: ModelRoute,
+        reserved: int,
+        durable: Reservation | None,
+        used: int,
+        *,
+        succeeded: bool,
+    ) -> None:
+        if durable is None:
+            self._finish(route, reserved, used if succeeded else reserved)
+            return
+        # Precharge remains durable on crash, errors or cancellation.
+        if succeeded:
+            from jarvis.ai import budget
+
+            if used > reserved:
+                raise ProviderError("Provider exceeded its verified token bound")
+            await budget.settle(durable, actual=max(used, 1))
+
     def _finish(self, route: ModelRoute, reservation: int, used: int) -> None:
         key = f"{route.provider}:{route.model}"
         self._reserved[key] -= reservation
@@ -378,7 +434,9 @@ class ModelGateway:
         )
 
         # Check budget before execution
-        reservation = self._reserve(route, estimated_tokens, kwargs)
+        reservation, durable = await self._admit(
+            route, estimated_tokens, kwargs, bounded=bounded
+        )
 
         self.logger.info(
             "Model completion requested",
@@ -393,6 +451,7 @@ class ModelGateway:
         )
 
         used_tokens = reservation
+        succeeded = False
         try:
             result = await adapter.complete(
                 model=route.model, messages=assembled_messages, **kwargs
@@ -400,6 +459,7 @@ class ModelGateway:
             reported = result.get("usage", {}).get("total_tokens")
             if type(reported) is int and reported >= 0:
                 used_tokens = reported
+            succeeded = True
         except Exception:  # noqa: BLE001 - sanitize provider failures
             self.logger.error(
                 "Provider completion failed",
@@ -411,7 +471,9 @@ class ModelGateway:
             raise ProviderError(f"Provider {route.provider} failed") from None
 
         finally:
-            self._finish(route, reservation, used_tokens)
+            await self._settle(
+                route, reservation, durable, used_tokens, succeeded=succeeded
+            )
 
         return {
             **result,
@@ -480,10 +542,11 @@ class ModelGateway:
         assembled_messages, estimated_tokens = self._assemble(route, messages, kwargs)
 
         # Check budget before execution
-        reservation = self._reserve(route, estimated_tokens, kwargs)
+        reservation, durable = await self._admit(route, estimated_tokens, kwargs)
 
         # Streams may omit usage or be cancelled; conservatively charge the reservation.
         used_tokens = reservation
+        succeeded = False
         try:
             async for chunk in adapter.complete_stream(
                 model=route.model, messages=assembled_messages, **kwargs
@@ -497,6 +560,7 @@ class ModelGateway:
                     "model": route.model,
                     "task_type": task_type,
                 }
+            succeeded = True
         except Exception:  # noqa: BLE001 - sanitize provider failures
             self.logger.error(
                 "Provider streaming failed",
@@ -508,12 +572,30 @@ class ModelGateway:
             raise ProviderError(f"Provider {route.provider} failed") from None
 
         finally:
-            self._finish(route, reservation, used_tokens)
+            await self._settle(
+                route, reservation, durable, used_tokens, succeeded=succeeded
+            )
 
     def usage(self) -> dict[str, int]:
         """Return usage accounting by provider:model."""
         self._roll_window()
         return dict(self._usage)
+
+    async def current_usage_stats(self) -> dict[str, dict[str, Any]]:
+        """Use durable current-window accounting when admission is durable."""
+        if not self._durable_budget_enabled():
+            return self.usage_stats()
+        from jarvis.ai import budget
+
+        result = {}
+        usage = await budget.current_usage()
+        total = sum(usage.values())
+        for key, used in usage.items():
+            detail = estimate_budget_usage(total, settings.model_gateway_budget_limit)
+            detail["used"] = used
+            detail["provider"], detail["model"] = key.split(":", 1)
+            result[key] = detail
+        return result
 
     def usage_stats(self) -> dict[str, dict[str, Any]]:
         """Return detailed usage accounting with budget information.

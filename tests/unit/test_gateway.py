@@ -331,14 +331,76 @@ def test_explicit_unavailable_provider_never_echoes(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_budget_blocks_production_multiple_workers(monkeypatch):
+async def test_budget_production_multiple_workers_uses_durable_store(monkeypatch):
+    from unittest.mock import AsyncMock
+    from uuid import uuid4
+
+    from jarvis.ai import budget
     from jarvis.core.config import settings
 
     monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
     monkeypatch.setattr(settings, "app_env", "production")
     monkeypatch.setattr(settings, "workers", 2)
-    with pytest.raises(ProviderError, match="single production worker"):
-        await ModelGateway().complete(messages=[], max_tokens=8)
+    admission = AsyncMock(return_value=budget.Reservation(uuid4(), 9))
+    settle = AsyncMock()
+    monkeypatch.setattr(budget, "reserve", admission)
+    monkeypatch.setattr(budget, "settle", settle)
+    await ModelGateway().complete(messages=[], max_tokens=8)
+    admission.assert_awaited_once()
+    assert admission.call_args.kwargs["tokens"] == 9
+    settle.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_budget_store_unavailable_does_not_call_provider(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from jarvis.ai import budget
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(
+        budget,
+        "reserve",
+        AsyncMock(side_effect=ProviderError("Model budget store unavailable")),
+    )
+    gateway = ModelGateway()
+    runner = AsyncMock()
+    monkeypatch.setattr(gateway._providers["local"], "complete", runner)
+    with pytest.raises(ProviderError, match="store unavailable"):
+        await gateway.complete(messages=[], max_tokens=8)
+    runner.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_bounded_production_reservation_uses_full_context_upper_bound(
+    monkeypatch,
+):
+    from unittest.mock import AsyncMock
+    from uuid import uuid4
+
+    from jarvis.ai import budget
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "ollama_base_url", "http://127.0.0.1:11434")
+    monkeypatch.setattr(settings, "ollama_default_model", "fixture:latest")
+    monkeypatch.setattr(settings, "ollama_bounded_local", True)
+    admission = AsyncMock(return_value=budget.Reservation(uuid4(), 2304))
+    settle = AsyncMock()
+    monkeypatch.setattr(budget, "reserve", admission)
+    monkeypatch.setattr(budget, "settle", settle)
+    gateway = ModelGateway()
+    monkeypatch.setattr(
+        gateway._providers["ollama"],
+        "complete",
+        AsyncMock(return_value={"response": "ok", "usage": {"total_tokens": 3}}),
+    )
+    await gateway.complete(task_type="ollama", messages=[])
+    assert admission.call_args.kwargs["tokens"] == 2304
+    assert settle.call_args.kwargs["actual"] == 3
 
 
 @pytest.mark.asyncio
