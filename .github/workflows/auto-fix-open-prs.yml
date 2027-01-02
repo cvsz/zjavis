@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: 'PR number to check (optional)'
+        description: 'PR number for metadata only (optional)'
         required: false
         type: string
 
@@ -16,19 +16,28 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   auto-fix-prs:
     name: Check repository (read-only)
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout target (read-only, no credentials)
+      - name: Checkout trusted main (read-only, no credentials)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ inputs.pr_number && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
+          ref: refs/heads/main
+
+      - name: Metadata only (selected PR)
+        if: inputs.pr_number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: bash .github/scripts/report-pr-metadata.sh
 
       - name: Run read-only checks
         run: |
@@ -39,4 +48,4 @@ jobs:
           fi
           test -f .gitignore
           python3 scripts/validate_repo.py
-          echo "Read-only repository checks passed; no commits, pushes or approvals performed." >> "$GITHUB_STEP_SUMMARY"
+          echo "Trusted main checks passed; selected PR metadata only. No commits, pushes or approvals performed." >> "$GITHUB_STEP_SUMMARY"

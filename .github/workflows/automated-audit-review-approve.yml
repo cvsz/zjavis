@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: 'PR number to audit'
+        description: 'PR number for metadata only'
         required: true
         type: string
       sha:
-        description: 'Immutable SHA to audit (overrides PR merge ref)'
+        description: 'Expected exact PR head SHA (optional, metadata only)'
         required: false
         type: string
 
@@ -18,19 +18,29 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   audit-and-review:
     name: Audit (unprivileged)
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout audit target (read-only, no credentials)
+      - name: Checkout trusted main (read-only, no credentials)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ inputs.sha || format('refs/pull/{0}/merge', inputs.pr_number) }}
+          ref: refs/heads/main
+
+      - name: Metadata only (selected PR)
+        if: inputs.pr_number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_SHA: ${{ inputs.sha }}
+        run: bash .github/scripts/report-pr-metadata.sh
 
       - name: Run repository validation (advisory, not an independent review)
         run: |
@@ -41,5 +51,5 @@ jobs:
             exit 1
           fi
           ruby -e 'require "yaml"; Dir.glob(".github/**/*.{yml,yaml}").each { |f| YAML.safe_load_file(f); puts "ok #{f}" }'
-          echo "Automated audit passed for the checked-out SHA; this is not approval." >> "$GITHUB_STEP_SUMMARY"
+          echo "Trusted main audit passed for the checked-out SHA; selected PR metadata only, not approval." >> "$GITHUB_STEP_SUMMARY"
           echo "An independent human must review the exact PR head separately." >> "$GITHUB_STEP_SUMMARY"
