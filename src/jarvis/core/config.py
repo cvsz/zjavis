@@ -69,6 +69,11 @@ class Settings(BaseSettings):
     def _validate_production_secret(self) -> Settings:
         """Fail closed in production if defaults are used."""
         if self.app_env == "production":
+            if self.workers != 1:
+                raise ValueError(
+                    "JARVIS_WORKERS must be 1 in production while HTTP rate limiting "
+                    "is process-local"
+                )
             if self.app_secret in ("REPLACE_ME", "", None):
                 raise ValueError(
                     "JARVIS_APP_SECRET must be set to a real value when JARVIS_APP_ENV=production"

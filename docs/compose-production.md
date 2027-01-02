@@ -4,7 +4,13 @@ The production file is a **core-stack candidate**, not authorization to deploy.
 The default stack runs PostgreSQL 18, Redis, one migration job, and the API.
 The API is exposed only on loopback; PostgreSQL and Redis remain on the private
 Compose network. There is no automatic ACME certificate issuance or public proxy
-startup. An operator must qualify the existing host reverse proxy, TLS and
+startup. Run exactly **one API replica and one worker**. The application rejects
+other production worker counts; external process managers and Compose scaling
+must not create multiple API processes. HTTP rate-limit counters are bounded but
+process-local and reset on restart. Redis is not wired into the current limiter.
+Horizontal scaling requires a qualified shared limiter; the PostgreSQL model-token
+budget ledger is separate and does not provide HTTP request rate limiting.
+An operator must qualify the existing host reverse proxy, TLS and
 trusted-proxy settings separately. The tracked proxy example is under
 `deploy/nginx/`; do not apply it blindly.
 

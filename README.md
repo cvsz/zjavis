@@ -307,7 +307,7 @@ Report security vulnerabilities through [GitHub private vulnerability reporting]
 | `JARVIS_HOST` | string | `127.0.0.1` | No | Bind host |
 | `JARVIS_PORT` | int | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | bool | `false` | No | Debug mode |
-| `JARVIS_WORKERS` | int | `1` | No | Number of worker processes |
+| `JARVIS_WORKERS` | int | `1` | No | Production requires one worker; the HTTP rate limiter is process-local |
 | `JARVIS_DATABASE_URL` | string | `REPLACE_ME` | No | PostgreSQL connection URL — set via `JARVIS_DATABASE_URL`; no default credentials |
 | `JARVIS_DATABASE_ECHO` | bool | `false` | No | SQL statement logging |
 | `JARVIS_DATABASE_POOL_SIZE` | int | `10` | No | Connection pool size |

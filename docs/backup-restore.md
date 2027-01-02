@@ -29,9 +29,10 @@ which are out of scope for this release.
 | Backup verification | Weekly | Restore drill in isolated environment |
 
 These are **design targets**, not yet measured in production. The restore
-drill is automated (`scripts/drill_restore.py`) but has not yet been
-executed against a live PostgreSQL instance with measured evidence
-(see Final-Report.md).
+drill is automated (`scripts/drill_restore.py`). Run a disposable PostgreSQL
+restore and separate physical PITR exercise for each intended release revision;
+record measured recovery results in its qualification evidence, rather than
+assuming a previous drill qualifies a new production deployment.
 
 ## Backup Scope
 
@@ -48,9 +49,11 @@ daily via cron or Kubernetes CronJob.
 
 ### Redis (transient cache)
 
-Redis is used for transient state and rate-limit counters only. It is
-**not** the source of truth for durable task state. Redis backups are
-optional; data loss in Redis is acceptable.
+Redis is provisioned as an optional transient-service dependency, not the
+source of truth for durable task state. The current HTTP rate limiter is
+process-local and resets after a process restart; Redis does not store its
+counters. The production model-token budget ledger is stored in PostgreSQL
+and must be included in database backups. See [the production topology](compose-production.md).
 
 ### Object storage / media
 

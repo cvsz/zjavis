@@ -94,3 +94,21 @@ def test_candidate_rejects_dirty_or_mismatched_revision(
     (repo / "dirty").touch()
     with pytest.raises(ValueError, match="clean"):
         module.build_candidate(repo, sha, tmp_path / "out")
+
+
+@pytest.mark.parametrize(
+    "workflow",
+    [
+        "ci.yml",
+        "codeql.yml",
+        "dependency-review.yml",
+        "sbom-provenance.yml",
+        "request-independent-review.yml",
+    ],
+)
+def test_pr_checks_requalify_when_base_changes_or_draft_becomes_ready(
+    workflow: str,
+) -> None:
+    content = (ROOT / ".github/workflows" / workflow).read_text()
+    types = "types: [opened, reopened, synchronize, edited, ready_for_review]"
+    assert types in content
