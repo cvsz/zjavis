@@ -145,8 +145,10 @@ def test_tracing_enabled_uses_otlp_endpoint() -> None:
         )
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.sampling import ALWAYS_ON
 
-        provider = TracerProvider()
+        # Exercise exporting independently of the operator/runner sampler.
+        provider = TracerProvider(sampler=ALWAYS_ON)
         provider.add_span_processor(
             SimpleSpanProcessor(OTLPSpanExporter(endpoint=endpoint))
         )

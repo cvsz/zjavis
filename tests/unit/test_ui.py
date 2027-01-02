@@ -30,7 +30,9 @@ class TestTemplates:
         assert "Agent Monitor" in html
         assert "Approvals" in html
         assert "Memory Center" in html
-        assert "localStorage.getItem('jarvis_token'" in html
+        assert "/ui/assets/dashboard.js" in html
+        js = (TEMPLATES_DIR.parent / "assets" / "dashboard.js").read_text()
+        assert "localStorage.getItem('jarvis_token'" in js
         assert "/dashboard" in html
 
     def test_templates_are_valid_html_snippets(self) -> None:

@@ -11,9 +11,10 @@ from uuid import UUID
 
 from fastapi import Depends, Header
 from sqlalchemy import select
+from sqlalchemy.exc import MultipleResultsFound
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jarvis.core.config import settings  # noqa: F401
+from jarvis.core.config import settings
 from jarvis.core.exceptions import AuthenticationError, AuthorizationError
 from jarvis.core.logging import get_logger
 from jarvis.core.policy import (
@@ -47,10 +48,8 @@ async def get_or_create_user_tenant(
 ) -> Tenant:
     """Return a tenant for the given user's organization.
 
-    Looks up an existing tenant in the user's organization. If none
-    exists, creates a default tenant for that organization so that
-    tenant-scoped resources (conversations, tasks, agents, memories)
-    can be associated with a valid tenant.
+    Resolves an unambiguous active tenant in the user's organization.
+    Only development may create a default tenant if none is provisioned.
 
     Args:
         session: Database session.
@@ -60,11 +59,23 @@ async def get_or_create_user_tenant(
         A Tenant instance associated with the user's organization.
     """
     result = await session.execute(
-        select(Tenant).where(Tenant.organization_id == user.organization_id).limit(1)
+        select(Tenant).where(Tenant.organization_id == user.organization_id).limit(2)
     )
-    tenant = result.scalar_one_or_none()
+    try:
+        tenant = result.scalar_one_or_none()
+    except MultipleResultsFound:
+        raise AuthorizationError(
+            "Tenant selection is ambiguous; administrator provisioning required",
+            code="tenant_scope_invalid",
+        ) from None
     if tenant is not None:
+        if not tenant.is_active:
+            raise AuthorizationError("Tenant is inactive", code="tenant_scope_invalid")
         return tenant
+    if settings.app_env != "development":
+        raise AuthorizationError(
+            "Tenant has not been provisioned", code="tenant_scope_invalid"
+        )
 
     tenant = Tenant(
         organization_id=user.organization_id,
@@ -106,8 +117,14 @@ async def authenticate_user(
     Raises:
         AuthenticationError: If credentials are invalid.
     """
-    result = await session.execute(select(User).where(User.username == username))
-    user = result.scalar_one_or_none()
+    result = await session.execute(
+        select(User).where(User.username == username).limit(2)
+    )
+    try:
+        user = result.scalar_one_or_none()
+    except MultipleResultsFound:
+        logger.warning("Authentication denied: ambiguous username")
+        raise AuthenticationError("Invalid username or password") from None
     if user is None:
         logger.warning(
             "Authentication failed: user not found", extra={"username": username}
@@ -234,12 +251,10 @@ async def get_user_permissions(
     ``tenant_id`` is provided, only permissions scoped to that tenant are
     returned, enforcing tenant isolation at the authorization layer.
 
-    The default role ("user", carrying every ``Permission.all()`` permission)
-    and the caller's role binding are self-provisioned idempotently so that
-    authenticated users can pass execution-time policy checks out of the box.
-    High-risk actions (``database.mutate``, ``deployment.execute``) still
-    require explicit approval via the PolicyEngine's
-    ``APPROVAL_REQUIRED_ACTIONS``.
+    Development mode alone retains the legacy self-provisioning convenience.
+    Production, staging, and other environments resolve only explicitly
+    provisioned bindings and permission grants; reads never restore revocations.
+    Execution-time policy checks remain in force.
 
     Args:
         session: Database session.
@@ -249,19 +264,38 @@ async def get_user_permissions(
     Returns:
         A set of permission name strings (e.g. ``{"repository.read", "database.read"}``).
     """
-    # Resolve tenant when not explicitly provided.
+    if not user.is_active:
+        raise AuthorizationError(
+            "User account is disabled", code="tenant_scope_invalid"
+        )
     if tenant_id is None:
         tenant = await get_or_create_user_tenant(session, user)
         tenant_id = tenant.id
+    else:
+        result = await session.execute(
+            select(Tenant).where(
+                Tenant.id == tenant_id,
+                Tenant.organization_id == user.organization_id,
+                Tenant.is_active.is_(True),
+            )
+        )
+        if result.scalar_one_or_none() is None:
+            raise AuthorizationError(
+                "Tenant is unavailable for this user", code="tenant_scope_invalid"
+            )
 
-    # Self-provision default permissions, role, and role binding (idempotent).
-    await _ensure_default_permissions_and_role(session, user, tenant_id)
+    # The historical broad default grant is restricted to development.
+    if settings.app_env == "development":
+        await _ensure_default_permissions_and_role(session, user, tenant_id)
 
     query = (
         select(DbPermission.name)
         .join(RolePermission, RolePermission.permission_id == DbPermission.id)
         .join(RoleBinding, RoleBinding.role_id == RolePermission.role_id)
-        .where(RoleBinding.user_id == user.id)
+        .where(
+            RoleBinding.user_id == user.id,
+            DbPermission.name.in_(Permission.all()),
+        )
     )
     if tenant_id is not None:
         query = query.where(RoleBinding.tenant_id == tenant_id)
@@ -281,12 +315,16 @@ async def _ensure_default_permissions_and_role(
     default role carries every declared permission; execution-time policy
     decisions (including the approval gate for ``database.mutate`` and
     ``deployment.execute``) still enforce least privilege at the action level.
-    Writes are flushed but not committed so the request's owning handler
-    retains transaction control; the seeding re-establishes itself each
-    request, which is safe and idempotent.
+    Development convenience only; other environments must provision explicit
+    least-privilege bindings administratively. Writes are flushed but not
+    committed so the request's owning handler retains transaction control.
     """
     from sqlalchemy import select as _sa_select
 
+    if settings.app_env != "development":
+        raise AuthorizationError(
+            "Implicit role provisioning is disabled", code="tenant_scope_invalid"
+        )
     if tenant_id is None:
         tenant = await get_or_create_user_tenant(session, user)
         tenant_id = tenant.id

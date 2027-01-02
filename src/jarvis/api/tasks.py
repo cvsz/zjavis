@@ -5,6 +5,7 @@ Provides CRUD operations for tasks with tenant isolation.
 
 from __future__ import annotations
 
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, status
@@ -25,16 +26,19 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/tasks", tags=["tasks"])
 
 
+TaskRisk = Literal["low", "medium", "high", "critical"]
+
+
 class TaskCreate(BaseModel):
     task_type: str = Field(..., min_length=1, max_length=100)
-    risk_classification: str = Field(default="low", max_length=50)
+    risk_classification: TaskRisk = "low"
     agent_id: UUID | None = None
     idempotency_key: str | None = Field(default=None, max_length=255)
 
 
 class TaskUpdate(BaseModel):
     task_type: str | None = Field(default=None, min_length=1, max_length=100)
-    risk_classification: str | None = Field(default=None, max_length=50)
+    risk_classification: TaskRisk | None = None
     agent_id: UUID | None = None
     idempotency_key: str | None = Field(default=None, max_length=255)
 

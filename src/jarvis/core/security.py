@@ -135,6 +135,9 @@ def create_access_token(
     }
     if additional_claims:
         payload.update(additional_claims)
+    # Each issued bearer token needs an independent session identifier,
+    # even when the same user logs in more than once within a second.
+    payload["jti"] = secrets.token_urlsafe(32)
 
     header_b64 = _encode_b64j(header)
     payload_b64 = _encode_b64j(payload)
