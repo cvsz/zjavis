@@ -49,21 +49,36 @@ APP_VERSION = "0.1.0"
 _RATE_LIMIT_STORE: dict[str, list[float]] = {}
 _RATE_LIMIT_MAX_REQUESTS = 60
 _RATE_LIMIT_WINDOW_SECONDS = 60
+_RATE_LIMIT_MAX_CLIENTS = 4096
+_RATE_LIMIT_LAST_PRUNE = float("-inf")
+_HTTP_METHODS = frozenset(
+    {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "CONNECT", "TRACE"}
+)
 
 
 def _client_key(request: Request) -> str:
     """Derive a client identifier for rate limiting."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    # The ASGI server applies its trusted proxy configuration before setting
+    # scope["client"]. Never trust arbitrary forwarding headers here.
     client = request.client
     return client.host if client else "unknown"
 
 
 def _check_rate_limit(key: str) -> bool:
     """Return True if the request is within rate limits, False otherwise."""
-    now = time.time()
+    global _RATE_LIMIT_LAST_PRUNE
+    now = time.monotonic()
     window_start = now - _RATE_LIMIT_WINDOW_SECONDS
+    if now - _RATE_LIMIT_LAST_PRUNE >= _RATE_LIMIT_WINDOW_SECONDS:
+        for expired_key, entries in list(_RATE_LIMIT_STORE.items()):
+            if not entries or entries[-1] <= window_start:
+                del _RATE_LIMIT_STORE[expired_key]
+        _RATE_LIMIT_LAST_PRUNE = now
+    if (
+        key not in _RATE_LIMIT_STORE
+        and len(_RATE_LIMIT_STORE) >= _RATE_LIMIT_MAX_CLIENTS
+    ):
+        return False
     timestamps = _RATE_LIMIT_STORE.get(key, [])
     # Prune old entries
     recent = [ts for ts in timestamps if ts > window_start]
@@ -72,6 +87,14 @@ def _check_rate_limit(key: str) -> bool:
     recent.append(now)
     _RATE_LIMIT_STORE[key] = recent
     return True
+
+
+def _record_http_request(request: Request, status_code: int, duration: float) -> None:
+    """Use bounded route templates and known methods as metric dimensions."""
+    route = request.scope.get("route")
+    endpoint = getattr(route, "path", None) or "unmatched"
+    method = request.method if request.method in _HTTP_METHODS else "OTHER"
+    record_request(method, endpoint, status_code, duration)
 
 
 def _get_or_create_request_id(request: Request) -> str:
@@ -173,16 +196,18 @@ def create_app() -> FastAPI:
             response: JSONResponse = await call_next(request)
         except Exception:
             duration = time.time() - start
-            record_request(request.method, path, 500, duration)
+            _record_http_request(request, 500, duration)
             raise
         duration = time.time() - start
-        record_request(request.method, path, response.status_code, duration)
+        _record_http_request(request, response.status_code, duration)
 
         # Security headers
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Content-Security-Policy"] = "default-src 'self'"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; media-src 'self' blob:"
+        )
         response.headers["X-Request-ID"] = request_id
         return response
 

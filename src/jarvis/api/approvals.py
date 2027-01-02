@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from jarvis.api.auth import get_current_user
 from jarvis.approval import ApprovalService
 from jarvis.auth import get_or_create_user_tenant, require_policy
+from jarvis.core.exceptions import NotFoundError
 from jarvis.core.logging import get_logger
 from jarvis.core.security import Permission
 from jarvis.db import get_session
@@ -55,6 +56,16 @@ async def request_approval(
 ) -> ApprovalResponse:
     """Request approval for a consequential action."""
     user = await get_current_user(session, authorization)
+    tenant = await get_or_create_user_tenant(session, user)
+    result = await session.execute(
+        select(Task).where(
+            Task.id == request.task_id,
+            Task.tenant_id == tenant.id,
+            Task.user_id == user.id,
+        )
+    )
+    if result.scalar_one_or_none() is None:
+        raise NotFoundError(f"Task not found: {request.task_id}")
     service = ApprovalService(session)
     approval = await service.request_approval(
         task_id=request.task_id,
@@ -123,8 +134,6 @@ async def get_approval(
         select(Task).where(Task.id == approval.task_id, Task.tenant_id == tenant.id)
     )
     if result.scalar_one_or_none() is None:
-        from jarvis.core.exceptions import NotFoundError
-
         raise NotFoundError(f"Approval not found: {approval_id}")
     return ApprovalResponse(
         id=str(approval.id),
@@ -159,8 +168,6 @@ async def grant_approval(
         select(Task).where(Task.id == approval.task_id, Task.tenant_id == tenant.id)
     )
     if result.scalar_one_or_none() is None:
-        from jarvis.core.exceptions import NotFoundError
-
         raise NotFoundError(f"Approval not found: {approval_id}")
     approval = await service.grant_approval(approval_id, UUID(str(user.id)))
     return ApprovalResponse(
@@ -196,8 +203,6 @@ async def deny_approval(
         select(Task).where(Task.id == approval.task_id, Task.tenant_id == tenant.id)
     )
     if result.scalar_one_or_none() is None:
-        from jarvis.core.exceptions import NotFoundError
-
         raise NotFoundError(f"Approval not found: {approval_id}")
     approval = await service.deny_approval(approval_id, UUID(str(user.id)))
     return ApprovalResponse(

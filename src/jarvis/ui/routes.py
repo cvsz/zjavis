@@ -9,12 +9,28 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Request, Response, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 router = APIRouter()
 
 _TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+_ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+_ASSETS = {
+    "login.css": "text/css",
+    "dashboard.css": "text/css",
+    "login.js": "text/javascript",
+    "dashboard.js": "text/javascript",
+}
+
+
+@router.get("/ui/assets/{name}", include_in_schema=False)
+async def ui_asset(name: str) -> FileResponse:
+    """Serve only the fixed UI assets; never expose the source tree."""
+    media_type = _ASSETS.get(name)
+    if media_type is None:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    return FileResponse(_ASSETS_DIR / name, media_type=media_type)
 
 
 def _render(name: str, status_code: int = status.HTTP_200_OK) -> HTMLResponse:
@@ -42,7 +58,7 @@ async def login_page(request: Request) -> Response:
 async def dashboard(request: Request) -> Response:
     """Serve the dashboard.
 
-    Always renders; the embedded JavaScript redirects to /login when the
+    Always renders; the same-origin JavaScript redirects to /login when the
     API returns 401, so no server-side session cookie is required.
     """
     return _render("dashboard.html")
