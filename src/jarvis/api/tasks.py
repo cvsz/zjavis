@@ -15,11 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from jarvis.api.auth import get_current_user
 from jarvis.auth import get_or_create_user_tenant, require_policy
-from jarvis.core.exceptions import NotFoundError
+from jarvis.core.exceptions import AuthorizationError, NotFoundError
 from jarvis.core.logging import get_logger
+from jarvis.core.policy import effective_task_risk
 from jarvis.core.security import Permission
 from jarvis.db import get_session
-from jarvis.db.models import Task
+from jarvis.db.models import Approval, Task
 
 logger = get_logger(__name__)
 
@@ -64,10 +65,9 @@ async def create_task(
     session: AsyncSession = Depends(get_session),  # noqa: B008
     _: None = Depends(
         require_policy(
-            required_permission=Permission.DATABASE_MUTATE,
+            required_permission=Permission.TASK_REQUEST,
             action="create task",
             risk_level="medium",
-            require_approval_on=frozenset({Permission.DATABASE_MUTATE}),
         )
     ),
     authorization: str | None = Header(default=None, alias="Authorization"),
@@ -79,7 +79,7 @@ async def create_task(
         tenant_id=tenant.id,
         user_id=user.id,
         task_type=request.task_type,
-        risk_classification=request.risk_classification,
+        risk_classification=effective_task_risk(request.risk_classification),
         agent_id=request.agent_id,
         idempotency_key=request.idempotency_key,
     )
@@ -191,10 +191,9 @@ async def update_task(
     session: AsyncSession = Depends(get_session),  # noqa: B008
     _: None = Depends(
         require_policy(
-            required_permission=Permission.DATABASE_MUTATE,
+            required_permission=Permission.TASK_REQUEST,
             action="update task",
             risk_level="medium",
-            require_approval_on=frozenset({Permission.DATABASE_MUTATE}),
         )
     ),
     authorization: str | None = Header(default=None, alias="Authorization"),
@@ -203,18 +202,35 @@ async def update_task(
     user = await get_current_user(session, authorization)
     tenant = await get_or_create_user_tenant(session, user)
     result = await session.execute(
-        select(Task).where(
-            Task.id == task_id, Task.user_id == user.id, Task.tenant_id == tenant.id
-        )
+        select(Task)
+        .where(Task.id == task_id, Task.user_id == user.id, Task.tenant_id == tenant.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     task = result.scalar_one_or_none()
     if task is None:
         raise NotFoundError(f"Task not found: {task_id}")
 
+    if task.state not in ("queued", "blocked"):
+        raise AuthorizationError(
+            "Only queued or blocked tasks can be edited", code="invalid_task_state"
+        )
+    consumed = await session.execute(
+        select(Approval.id)
+        .where(Approval.task_id == task_id, Approval.state == "consumed")
+        .limit(1)
+    )
+    if consumed.scalar_one_or_none() is not None:
+        raise AuthorizationError(
+            "Task approval already consumed; action metadata is frozen",
+            code="invalid_task_state",
+        )
+
     if request.task_type is not None:
         task.task_type = request.task_type
-    if request.risk_classification is not None:
-        task.risk_classification = request.risk_classification
+    task.risk_classification = effective_task_risk(
+        request.risk_classification or str(task.risk_classification)
+    )
     if request.agent_id is not None:
         task.agent_id = request.agent_id
     if request.idempotency_key is not None:

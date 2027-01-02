@@ -39,6 +39,7 @@ class Aggregate:
     min_latency: float = float("inf")
     max_latency: float = 0.0
     total_latency: float = 0.0
+    elapsed_seconds: float = 0.0
     latencies: list[float] = field(default_factory=list)
 
     def add(self, r: Result) -> None:
@@ -85,7 +86,7 @@ class Aggregate:
 
     @property
     def rps(self) -> float:
-        return self.total / self.total_latency if self.total_latency else 0.0
+        return self.total / self.elapsed_seconds if self.elapsed_seconds else 0.0
 
 
 async def _worker(
@@ -131,6 +132,7 @@ async def run_load_test(
         max_connections=concurrency,
     )
     async with httpx.AsyncClient(limits=limits) as client:
+        started = time.monotonic()
         workers = [
             asyncio.create_task(_worker(client, url, stop, agg, lock, method))
             for _ in range(concurrency)
@@ -138,6 +140,7 @@ async def run_load_test(
         await asyncio.sleep(duration)
         stop.set()
         await asyncio.gather(*workers)
+        agg.elapsed_seconds = time.monotonic() - started
 
     return agg
 
@@ -145,7 +148,7 @@ async def run_load_test(
 def print_report(agg: Aggregate, duration: float, concurrency: int, url: str) -> None:
     print("\n=== JARVIS Load Test Report ===")
     print(f"Target:        {url}")
-    print(f"Duration:      {duration:.1f}s")
+    print(f"Duration:      {duration:.1f}s planned; {agg.elapsed_seconds:.3f}s elapsed")
     print(f"Concurrency:   {concurrency}")
     print(f"Total req:     {agg.total}")
     print(f"OK (2xx):      {agg.ok}")

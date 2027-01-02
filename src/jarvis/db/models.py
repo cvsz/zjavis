@@ -414,8 +414,9 @@ class Approval(Base, TimestampMixin):
     )
     state = Column(
         String(50), default="pending", nullable=False
-    )  # pending, granted, denied, expired
+    )  # pending, granted, denied, expired, consumed
     expires_at = Column(DateTime(timezone=True), nullable=True)
+    action_digest = Column(String(64), nullable=True)
 
 
 class AuditEvent(Base, TimestampMixin):

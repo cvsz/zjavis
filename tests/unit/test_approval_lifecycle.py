@@ -7,9 +7,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from jarvis.approval import ApprovalService
+from jarvis.approval import ApprovalService, task_action_digest
 from jarvis.core.exceptions import AuthorizationError
-from jarvis.db.models import Approval
+from jarvis.db.models import Approval, Task
 
 
 class AsyncSessionAdapter:
@@ -34,15 +34,29 @@ class AsyncSessionAdapter:
 @pytest.fixture
 def db():
     engine = create_engine("sqlite://")
+    Task.__table__.create(engine)
     Approval.__table__.create(engine)
     yield engine
     engine.dispose()
 
 
 def seed(session, *, state="pending", expires_in=60, task_id=None):
+    task = session.get(Task, task_id) if task_id else None
+    if task is None:
+        task = Task(
+            tenant_id=uuid4(),
+            user_id=uuid4(),
+            task_type="fixture action",
+            risk_classification="high",
+            state="queued",
+        )
+        session.add(task)
+        session.flush()
     approval = Approval(
-        task_id=task_id or uuid4(),
-        requested_by=uuid4(),
+        task_id=task.id,
+        requested_by=task.user_id,
+        action_digest=task_action_digest(task),
+        approved_by=uuid4() if state == "granted" else None,
         state=state,
         expires_at=datetime.now(UTC) + timedelta(minutes=expires_in),
     )

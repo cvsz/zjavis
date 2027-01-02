@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from jarvis.api.auth import get_current_user
 from jarvis.approval import ApprovalService
-from jarvis.auth import get_or_create_user_tenant, require_policy
+from jarvis.auth import get_or_create_user_tenant, get_user_permissions, require_policy
 from jarvis.core.exceptions import NotFoundError
 from jarvis.core.logging import get_logger
 from jarvis.core.security import Permission
@@ -95,11 +95,11 @@ async def list_approvals(
     query = (
         select(Approval)
         .join(Task, Approval.task_id == Task.id)
-        .where(
-            Approval.requested_by == user.id,
-            Task.tenant_id == tenant.id,
-        )
+        .where(Task.tenant_id == tenant.id)
     )
+    permissions = await get_user_permissions(session, user, tenant.id)
+    if Permission.DEPLOYMENT_APPROVE not in permissions:
+        query = query.where(Approval.requested_by == user.id)
     if state is not None:
         query = query.where(Approval.state == state)
     query = query.limit(limit)
@@ -135,6 +135,10 @@ async def get_approval(
     )
     if result.scalar_one_or_none() is None:
         raise NotFoundError(f"Approval not found: {approval_id}")
+    if approval.requested_by != user.id:
+        permissions = await get_user_permissions(session, user, tenant.id)
+        if Permission.DEPLOYMENT_APPROVE not in permissions:
+            raise NotFoundError(f"Approval not found: {approval_id}")
     return ApprovalResponse(
         id=str(approval.id),
         task_id=str(approval.task_id),
@@ -151,9 +155,10 @@ async def grant_approval(
     session: AsyncSession = Depends(get_session),  # noqa: B008
     _: None = Depends(
         require_policy(
-            required_permission=Permission.DEPLOYMENT_REQUEST,
+            required_permission=Permission.DEPLOYMENT_APPROVE,
             action="grant approval",
-            risk_level="high",
+            # This is an explicit decision, not execution of the approved action.
+            risk_level="medium",
         )
     ),
     authorization: str | None = Header(default=None, alias="Authorization"),
@@ -186,9 +191,9 @@ async def deny_approval(
     session: AsyncSession = Depends(get_session),  # noqa: B008
     _: None = Depends(
         require_policy(
-            required_permission=Permission.DEPLOYMENT_REQUEST,
+            required_permission=Permission.DEPLOYMENT_APPROVE,
             action="deny approval",
-            risk_level="high",
+            risk_level="medium",
         )
     ),
     authorization: str | None = Header(default=None, alias="Authorization"),

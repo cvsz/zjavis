@@ -226,7 +226,9 @@ class Permission:
     CONTAINER_INSPECT = "container.inspect"
     DATABASE_READ = "database.read"
     DATABASE_MUTATE = "database.mutate"
+    TASK_REQUEST = "task.request"
     DEPLOYMENT_REQUEST = "deployment.request"
+    DEPLOYMENT_APPROVE = "deployment.approve"
     DEPLOYMENT_EXECUTE = "deployment.execute"
     SECRETS_METADATA_READ = "secrets.metadata.read"
     VOICE_READ = "voice.read"
@@ -245,7 +247,9 @@ class Permission:
             cls.CONTAINER_INSPECT,
             cls.DATABASE_READ,
             cls.DATABASE_MUTATE,
+            cls.TASK_REQUEST,
             cls.DEPLOYMENT_REQUEST,
+            cls.DEPLOYMENT_APPROVE,
             cls.DEPLOYMENT_EXECUTE,
             cls.SECRETS_METADATA_READ,
             cls.VOICE_READ,
