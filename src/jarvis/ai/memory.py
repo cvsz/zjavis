@@ -44,6 +44,8 @@ def chunk_text(
     Returns:
         List of text chunks.
     """
+    if chunk_size <= 0 or not 0 <= overlap < chunk_size:
+        raise ValueError("chunk_size must be positive and overlap must be smaller")
     if len(text) <= chunk_size:
         return [text]
 
@@ -286,6 +288,9 @@ class MemoryService:
         query: str | None = None,
         memory_type: str | None = None,
         limit: int = 10,
+        user_id: str | None = None,
+        source_type: str | None = None,
+        source_id: str | None = None,
     ) -> list[Memory]:
         """Search memories with tenant isolation and optional keyword filter.
 
@@ -305,6 +310,12 @@ class MemoryService:
 
         if memory_type:
             query_stmt = query_stmt.where(Memory.memory_type == memory_type)
+        if user_id is not None:
+            query_stmt = query_stmt.where(Memory.user_id == user_id)
+        if source_type is not None:
+            query_stmt = query_stmt.where(Memory.source_type == source_type)
+        if source_id is not None:
+            query_stmt = query_stmt.where(Memory.source_id == source_id)
 
         if query:
             search_term = f"%{query.lower()}%"

@@ -8,7 +8,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -278,9 +278,21 @@ async def search_memory(
     """Search memory within a conversation."""
     user = await get_current_user(session, authorization)
     tenant = await get_or_create_user_tenant(session, user)
+    conv_result = await session.execute(
+        select(Conversation).where(
+            Conversation.id == conversation_id,
+            Conversation.user_id == user.id,
+            Conversation.tenant_id == tenant.id,
+        )
+    )
+    if conv_result.scalar_one_or_none() is None:
+        raise NotFoundError(f"Conversation not found: {conversation_id}")
     service = MemoryService(session)
     memories = await service.search_memories(
         tenant_id=str(tenant.id),
+        user_id=str(user.id),
+        source_type="conversation",
+        source_id=str(conversation_id),
         memory_type="conversation",
         query=query,
         limit=limit,
@@ -316,6 +328,12 @@ class IngestRequest(BaseModel):
     confidence: int | None = Field(default=80, ge=0, le=100)
     chunk_size: int = Field(default=1000, ge=100, le=10000)
     overlap: int = Field(default=200, ge=0, le=1000)
+
+    @model_validator(mode="after")
+    def validate_chunk_progress(self) -> IngestRequest:
+        if self.overlap >= self.chunk_size:
+            raise ValueError("overlap must be smaller than chunk_size")
+        return self
 
 
 class IngestResponse(BaseModel):

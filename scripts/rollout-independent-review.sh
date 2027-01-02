@@ -55,7 +55,7 @@ while IFS=$'\t' read -r repo base archived fork disabled mirror_url; do
     printf 'SKIP %s (archived/fork/disabled/mirror)\n' "$repo"
     continue
   fi
-  if ! gh api "repos/$repo/collaborators/$REVIEWER/permission" --jq '.permission' 2>/dev/null | grep -Eq '^(write|maintain|admin)$'; then
+  if ! reviewer_permission="$(gh api "repos/$repo/collaborators/$REVIEWER/permission" --jq '.permission' 2>/dev/null)" || ! [[ "$reviewer_permission" =~ ^(write|maintain|admin)$ ]]; then
     printf 'BLOCKED %s (reviewer lacks write access)\n' "$repo"
     continue
   fi

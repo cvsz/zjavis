@@ -75,8 +75,8 @@ class AgentRuntime:
         return task
 
     async def _requires_approval(self, task: Task) -> bool:
-        """High and medium risk tasks require approval."""
-        return task.risk_classification in ("medium", "high")
+        """Only explicitly low-risk tasks may run without approval."""
+        return str(task.risk_classification) != "low"
 
     async def _is_approved(self, task: Task) -> bool:
         approval_service = ApprovalService(self.session)
@@ -165,6 +165,13 @@ class AgentRuntime:
             agent_id = self._uuid(task.agent_id)
             if agent_id is not None:
                 agent = await self._load_agent(agent_id)
+                if str(agent.tenant_id) != str(task.tenant_id):
+                    from jarvis.core.exceptions import AuthorizationError
+
+                    raise AuthorizationError(
+                        "Agent does not belong to the task tenant",
+                        code="tenant_isolation_violation",
+                    )
                 if not agent.is_active:
                     from jarvis.core.exceptions import AuthorizationError
 

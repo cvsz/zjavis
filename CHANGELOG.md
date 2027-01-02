@@ -6,6 +6,18 @@ The format follows Keep a Changelog conventions; generated projects should adopt
 
 ## [Unreleased]
 
+### Qualification hardening
+
+- Issue a distinct token identifier per authenticated session.
+- Reject unknown task risk classifications and require approval for non-low stored risk.
+- Enforce task ownership when requesting approvals and matching tenant ownership when selecting an agent.
+- Derive rate-limit identity from the ASGI peer, cap client buckets, and use route templates in HTTP metrics.
+- Remove the unused memory embedding B-tree index and check Alembic/model parity in CI.
+- Make the OTLP exporter regression independent of the runner's sampling policy.
+- Validate document chunk progress and scope conversation retrieval by user and source.
+- Keep advisory CI audits and upstream template checks unprivileged; require locally signed PRs and independent human review.
+
+
 ### Added
 
 - Enterprise production hardening review: comprehensive deep audit of all source code, architecture, security controls, and configuration (see Final-Report.md); all quality gates verified passing (build, ruff, mypy, shellcheck, validate_repo, bandit with 0 actual findings, 480 tests).
