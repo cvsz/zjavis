@@ -212,3 +212,77 @@ class TestModelGateway:
         assert route.provider == "local"
         assert route.model == "test-model"
         assert route.capability == cap
+
+
+@pytest.mark.asyncio
+async def test_budget_reservation_blocks_concurrent_admission(monkeypatch):
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
+    monkeypatch.setattr(settings, "model_gateway_budget_limit", 10)
+    gateway = ModelGateway()
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def delayed(**kwargs):
+        entered.set()
+        await release.wait()
+        return {"response": "ok", "usage": {"total_tokens": 3}}
+
+    gateway._providers["local"].complete = AsyncMock(side_effect=delayed)
+    first = asyncio.create_task(gateway.complete(messages=[], max_tokens=8))
+    await entered.wait()
+    try:
+        with pytest.raises(ProviderError, match="Budget exceeded"):
+            await gateway.complete(messages=[], max_tokens=8)
+    finally:
+        release.set()
+        await first
+    assert gateway.usage() == {"local:local-model": 3}
+
+
+@pytest.mark.asyncio
+async def test_stream_without_usage_charges_reservation_and_resets(monkeypatch):
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
+    monkeypatch.setattr(settings, "model_gateway_budget_limit", 10)
+    gateway = ModelGateway()
+
+    async def chunks(**kwargs):
+        yield {"content": "synthetic"}
+
+    monkeypatch.setattr(gateway._providers["local"], "complete_stream", chunks)
+    stream = gateway.complete_stream(messages=[], max_tokens=8)
+    await anext(stream)
+    await stream.aclose()
+    assert gateway.usage() == {"local:local-model": 9}
+    with pytest.raises(ProviderError, match="Budget exceeded"):
+        await anext(gateway.complete_stream(messages=[], max_tokens=8))
+    gateway._window_start -= settings.model_gateway_budget_window_seconds + 1
+    assert gateway.usage() == {}
+
+
+@pytest.mark.asyncio
+async def test_cloud_route_disabled_before_adapter_call(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "cloud_fallback_enabled", False)
+    gateway = ModelGateway()
+    adapter = LocalProviderAdapter("external", None)
+    mock = AsyncMock()
+    monkeypatch.setattr(adapter, "complete", mock)
+    gateway.register_provider("external", adapter)
+    gateway.register_route(
+        "external",
+        ModelRoute(
+            provider="external", model="x", capability=ModelCapability(name="x")
+        ),
+    )
+    with pytest.raises(ProviderError, match="Cloud inference is disabled"):
+        await gateway.complete(task_type="external", messages=[])
+    mock.assert_not_called()

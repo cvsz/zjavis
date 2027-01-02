@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jarvis.core.exceptions import AuthorizationError, NotFoundError
@@ -103,14 +103,7 @@ class ApprovalService:
             NotFoundError: If the approval does not exist.
             AuthorizationError: If the approval is not in pending state.
         """
-        approval = await self.get_approval(approval_id)
-        if approval.state != "pending":
-            raise AuthorizationError(
-                f"Approval is not pending (current state: {approval.state})",
-                code="invalid_approval_state",
-            )
-        approval.state = "granted"
-        approval.approved_by = approved_by
+        approval = await self._resolve_pending(approval_id, approved_by, "granted")
         try:
             await self.session.commit()
             await self.session.refresh(approval)
@@ -143,14 +136,7 @@ class ApprovalService:
         Returns:
             The updated :class:`Approval`.
         """
-        approval = await self.get_approval(approval_id)
-        if approval.state != "pending":
-            raise AuthorizationError(
-                f"Approval is not pending (current state: {approval.state})",
-                code="invalid_approval_state",
-            )
-        approval.state = "denied"
-        approval.approved_by = approved_by
+        approval = await self._resolve_pending(approval_id, approved_by, "denied")
         try:
             await self.session.commit()
             await self.session.refresh(approval)
@@ -173,6 +159,30 @@ class ApprovalService:
         )
         return approval
 
+    async def _resolve_pending(
+        self, approval_id: UUID, approved_by: UUID, state: str
+    ) -> Approval:
+        """Atomically resolve a live pending approval, never a stale ORM snapshot."""
+        result = await self.session.execute(
+            update(Approval)
+            .where(
+                Approval.id == approval_id,
+                Approval.state == "pending",
+                Approval.expires_at > datetime.now(UTC),
+            )
+            .values(state=state, approved_by=approved_by)
+            .returning(Approval)
+            .execution_options(populate_existing=True, synchronize_session="fetch")
+        )
+        approval = result.scalar_one_or_none()
+        if approval is None:
+            await self.get_approval(approval_id)  # Preserve not-found semantics.
+            raise AuthorizationError(
+                "Approval is not pending or has expired",
+                code="invalid_approval_state",
+            )
+        return approval
+
     async def expire_approvals(self) -> int:
         """Expire all pending approvals past their expiration time.
 
@@ -181,14 +191,16 @@ class ApprovalService:
         """
         now = datetime.now(UTC)
         result = await self.session.execute(
-            select(Approval).where(
+            update(Approval)
+            .where(
                 Approval.state == "pending",
-                Approval.expires_at < now,
+                Approval.expires_at <= now,
             )
+            .values(state="expired")
+            .returning(Approval.id)
+            .execution_options(synchronize_session="fetch")
         )
         expired = result.scalars().all()
-        for approval in expired:
-            approval.state = "expired"
         if expired:
             try:
                 await self.session.commit()
@@ -213,10 +225,12 @@ class ApprovalService:
         """
         now = datetime.now(UTC)
         result = await self.session.execute(
-            select(Approval).where(
+            select(Approval.id)
+            .where(
                 Approval.task_id == task_id,
                 Approval.state == "granted",
                 Approval.expires_at > now,
             )
+            .limit(1)
         )
         return result.scalar_one_or_none() is not None

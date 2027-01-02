@@ -1,103 +1,32 @@
-name: Release Signing and Artifact Attestation
+name: Release Candidate Integrity (no publication)
 
+# This workflow does not sign, tag, create a release, or upload assets.
+# Owner-controlled signing and actual provenance are separate release gates.
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 permissions:
-  contents: write
-  id-token: write  # For OIDC-based signing
-  packages: write
+  contents: read
 
 jobs:
-  sign-and-attest:
-    name: Sign release artifacts and generate provenance
+  qualify-candidate:
+    name: Qualify exact source candidate
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout code
+      - name: Checkout exact workflow commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@0b93545e5e27727eb82999fa2f6493520d0056c8 # v5
-        with:
-          python-version: "3.12"
-
-      - name: Install signing dependencies
+      - name: Build and verify source candidate integrity
+        shell: bash
         run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install sigstore-python
-
-      - name: Generate release checksums
-        run: |
-          cd /tmp
-          for asset in $(gh release view ${{ github.event.release.id }} --json assets -q '.assets[].name'); do
-            echo "Processing: $asset"
-          done
-          sha256sum $(ls *.tar.gz *.zip *.whl 2>/dev/null) > checksums.sha256 2>/dev/null || echo "No binary artifacts to checksum"
-
-      - name: Generate SLSA provenance
-        run: |
-          cat > provenance.json <<EOF
-          {
-            "_type": "https://in-toto.io/Statement/v0.1",
-            "predicateType": "https://slsa.dev/provenance/v0.2",
-            "subject": [
-              {
-                "name": "github.com/cvsz/zjavis",
-                "digest": {
-                  "sha256": "$(git rev-parse HEAD)"
-                }
-              }
-            ],
-            "predicate": {
-              "buildDefinition": {
-                "buildType": "github-release",
-                "externalParameters": {
-                  "repository": "${{ github.repository }}",
-                  "ref": "${{ github.ref }}",
-                  "sha": "${{ github.sha }}"
-                }
-              },
-              "runDetails": {
-                "builder": {
-                  "id": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-                }
-              }
-            }
-          }
-          EOF
-
-      - name: Upload provenance artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-provenance
-          path: provenance.json
-          retention-days: 90
-
-      - name: Upload checksums
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-checksums
-          path: checksums.sha256
-          retention-days: 90
-
-      - name: Create signed release note
-        run: |
-          cat > release-signature.json <<EOF
-          {
-            "release": "${{ github.event.release.tag_name }}",
-            "repository": "${{ github.repository }}",
-            "commit": "${{ github.sha }}",
-            "signed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "signer": "github-actions"
-          }
-          EOF
-
-      - name: Upload release signature
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-signature
-          path: release-signature.json
-          retention-days: 90
+          set -euo pipefail
+          python3 scripts/qualify_release_candidate.py \
+            --repository . --revision "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/zjarvis-candidate"
+          cd "$RUNNER_TEMP/zjarvis-candidate"
+          sha256sum --check SHA256SUMS.txt
+          echo 'Source candidate integrity only. NOT SIGNED or ATTESTED. No publication.' >> "$GITHUB_STEP_SUMMARY"

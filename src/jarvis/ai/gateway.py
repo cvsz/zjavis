@@ -7,6 +7,7 @@ or APIs. Cloud fallback is disabled by default.
 
 from __future__ import annotations
 
+import time
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -44,6 +45,8 @@ class ModelGateway:
         self._models: dict[str, ModelCapability] = {}
         self._routes: dict[str, ModelRoute] = {}
         self._usage: dict[str, int] = {}
+        self._reserved: dict[str, int] = {}
+        self._window_start = time.monotonic()
         self.logger = get_logger(__name__)
 
         # Register local provider (always available, no credentials needed)
@@ -179,6 +182,15 @@ class ModelGateway:
             raise ProviderError(f"No model route for task type: {task_type}")
         return route
 
+    def _roll_window(self) -> None:
+        # Preserve in-flight reservations across a window boundary.
+        if (
+            time.monotonic() - self._window_start
+            >= settings.model_gateway_budget_window_seconds
+        ):
+            self._usage.clear()
+            self._window_start = time.monotonic()
+
     def _check_budget(
         self, provider: str, model: str, estimated_tokens: int = 0
     ) -> None:
@@ -196,7 +208,8 @@ class ModelGateway:
             return
 
         key = f"{provider}:{model}"
-        current_usage = self._usage.get(key, 0)
+        self._roll_window()
+        current_usage = self._usage.get(key, 0) + self._reserved.get(key, 0)
         budget = settings.model_gateway_budget_limit
 
         metrics = estimate_budget_usage(current_usage + estimated_tokens, budget)
@@ -205,6 +218,30 @@ class ModelGateway:
                 f"Budget exceeded for {provider}:{model}. "
                 f"Used: {metrics['used']}, Limit: {metrics['limit']}"
             )
+
+    def _reserve(
+        self, route: ModelRoute, estimated: int, kwargs: dict[str, Any]
+    ) -> int:
+        # A synchronous check-and-reserve is atomic within one async worker.
+        requested = kwargs.setdefault("max_tokens", settings.max_tokens)
+        if (
+            type(requested) is not int
+            or not 1 <= requested <= route.capability.max_context_tokens
+        ):
+            raise ProviderError("Invalid prediction budget")
+        reserved = max(1, estimated) + requested
+        self._check_budget(route.provider, route.model, reserved)
+        key = f"{route.provider}:{route.model}"
+        self._reserved[key] = self._reserved.get(key, 0) + reserved
+        return reserved
+
+    def _finish(self, route: ModelRoute, reservation: int, used: int) -> None:
+        key = f"{route.provider}:{route.model}"
+        self._reserved[key] -= reservation
+        if not self._reserved[key]:
+            del self._reserved[key]
+        self._roll_window()
+        self._record_usage(route.provider, route.model, used)
 
     def _record_usage(self, provider: str, model: str, tokens: int = 0) -> None:
         """Record usage for provider:model.
@@ -245,6 +282,11 @@ class ModelGateway:
         adapter = self._providers.get(route.provider)
         if adapter is None:
             raise ProviderError(f"Provider not registered: {route.provider}")
+        if (
+            route.provider not in {"local", "ollama"}
+            and not settings.cloud_fallback_enabled
+        ):
+            raise ProviderError("Cloud inference is disabled")
 
         # Trusted configuration controls admission, never an API caller's false override.
         bounded = route.provider == "ollama" and (
@@ -265,7 +307,7 @@ class ModelGateway:
         )
 
         # Check budget before execution
-        self._check_budget(route.provider, route.model, estimated_tokens)
+        reservation = self._reserve(route, estimated_tokens, kwargs)
 
         self.logger.info(
             "Model completion requested",
@@ -279,24 +321,26 @@ class ModelGateway:
             },
         )
 
+        used_tokens = reservation
         try:
             result = await adapter.complete(
                 model=route.model, messages=assembled_messages, **kwargs
             )
-        except Exception as exc:
+            reported = result.get("usage", {}).get("total_tokens")
+            if type(reported) is int and reported >= 0:
+                used_tokens = reported
+        except Exception:  # noqa: BLE001 - sanitize provider failures
             self.logger.error(
                 "Provider completion failed",
                 extra={
                     "provider": route.provider,
                     "model": route.model,
-                    "error": str(exc),
                 },
             )
-            raise ProviderError(f"Provider {route.provider} failed: {exc}") from exc
+            raise ProviderError(f"Provider {route.provider} failed") from None
 
-        # Usage accounting
-        used_tokens = result.get("usage", {}).get("total_tokens", estimated_tokens)
-        self._record_usage(route.provider, route.model, used_tokens)
+        finally:
+            self._finish(route, reservation, used_tokens)
 
         return {
             **result,
@@ -329,6 +373,11 @@ class ModelGateway:
         adapter = self._providers.get(route.provider)
         if adapter is None:
             raise ProviderError(f"Provider not registered: {route.provider}")
+        if (
+            route.provider not in {"local", "ollama"}
+            and not settings.cloud_fallback_enabled
+        ):
+            raise ProviderError("Cloud inference is disabled")
 
         # Bounded local responses are admitted as a whole before emitting any
         # content. This uses the same budget checks and accounting as chat.
@@ -368,31 +417,39 @@ class ModelGateway:
         )
 
         # Check budget before execution
-        self._check_budget(route.provider, route.model, estimated_tokens)
+        reservation = self._reserve(route, estimated_tokens, kwargs)
 
+        # Streams may omit usage or be cancelled; conservatively charge the reservation.
+        used_tokens = reservation
         try:
             async for chunk in adapter.complete_stream(
                 model=route.model, messages=assembled_messages, **kwargs
             ):
+                reported = chunk.get("usage", {}).get("total_tokens")
+                if type(reported) is int and reported >= 0:
+                    used_tokens = reported
                 yield {
                     **chunk,
                     "provider": route.provider,
                     "model": route.model,
                     "task_type": task_type,
                 }
-        except Exception as exc:
+        except Exception:  # noqa: BLE001 - sanitize provider failures
             self.logger.error(
                 "Provider streaming failed",
                 extra={
                     "provider": route.provider,
                     "model": route.model,
-                    "error": str(exc),
                 },
             )
-            raise ProviderError(f"Provider {route.provider} failed: {exc}") from exc
+            raise ProviderError(f"Provider {route.provider} failed") from None
+
+        finally:
+            self._finish(route, reservation, used_tokens)
 
     def usage(self) -> dict[str, int]:
         """Return usage accounting by provider:model."""
+        self._roll_window()
         return dict(self._usage)
 
     def usage_stats(self) -> dict[str, dict[str, Any]]:
@@ -402,7 +459,7 @@ class ModelGateway:
             Dict mapping provider:model to usage stats including budget info.
         """
         result: dict[str, dict[str, Any]] = {}
-        for key, used in self._usage.items():
+        for key, used in self.usage().items():
             result[key] = estimate_budget_usage(
                 used, settings.model_gateway_budget_limit
             )
