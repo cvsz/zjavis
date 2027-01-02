@@ -11,15 +11,10 @@
 [![Build Status](https://img.shields.io/github/actions/workflow/status/cvsz/zjavis/ci.yml?branch=main&label=CI)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
 [![Security Scan](https://img.shields.io/github/actions/workflow/status/cvsz/zjavis/codeql.yml?branch=main&label=CodeQL)](https://github.com/cvsz/zjavis/security/code-scanning)
 [![Dependency Review](https://img.shields.io/github/actions/workflow/status/cvsz/zjavis/dependency-review.yml?branch=main&label=Dependency%20Review)](https://github.com/cvsz/zjavis/pulls?q=is%3Apr+label%3Adependency-review)
-[![Tests](https://img.shields.io/badge/tests-480%20passing%2F0%20failed-green)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-72%25-yellow)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Mypy](https://img.shields.io/badge/mypy-checked-blue)](https://github.com/python/mypy)
 [![ShellCheck](https://img.shields.io/badge/shellcheck-passed-brightgreen)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
-[![Bandit](https://img.shields.io/badge/bandit-2%20FP-orange)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
-[![Docker Build](https://img.shields.io/badge/docker-PASS-brightgreen)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
-[![GPG Signing](https://img.shields.io/badge/gpg-verified-brightgreen)](https://github.com/cvsz/zjavis/actions/workflows/ci.yml)
 [![Phase 3 Memory & Knowledge](https://img.shields.io/badge/Phase%203-IMPLEMENTED-brightgreen)](javis-blueprint.md)
 [![Phase 1 Core Platform](https://img.shields.io/badge/Phase%201-COMPLETE-brightgreen)](javis-blueprint.md)
 [![Phase 7 Tool Integration](https://img.shields.io/badge/Phase%207-IMPLEMENTED-brightgreen)](javis-blueprint.md)
@@ -35,24 +30,24 @@
 
 | Subsystem | Status | Evidence |
 |-----------|--------|----------|
-| Core Platform (Phase 1) | ✅ COMPLETE / VERIFIED | 480 tests passing, 0 failed (48 subtests); ruff/mypy/validate_repo/shellcheck/bandit pass; Docker build PASS; runtime validation (/health HTTP 200, /ready 503 fail-closed) |
+| Core Platform (Phase 1) | ✅ COMPLETE / VERIFIED | See exact-revision CI and qualification evidence; no static test or coverage claim |
 | Authentication & Authorization | ✅ COMPLETE / VERIFIED | PBKDF2-HMAC-SHA256 (210k); HMAC-SHA256 JWT; Bearer header; `require_policy()` on all mutating endpoints; tenant isolation |
 | Policy Engine | ✅ COMPLETE / VERIFIED | ALLOW/DENY/REQUIRE_APPROVAL/REQUIRE_REAUTHENTICATION/OUT_OF_SCOPE; default-deny |
 | Logging | ✅ COMPLETE / VERIFIED | Structured JSON logging with `SecretFilter` redaction |
-| Metrics / Observability | ✅ PARTIAL | Prometheus `/metrics` endpoint; OpenTelemetry tracing module implemented (no-op when opentelemetry not installed; export config documented in `docs/opentelemetry-tracing.md`) |
-| Data Layer (PostgreSQL + Alembic) | ✅ COMPLETE / VERIFIED | 14 SQLAlchemy models; migrations `0001_initial_schema` + `0002_add_role_permissions` (RBAC junction table); `alembic upgrade head` verified; `alembic/env.py` `connectable.dispose()` sync engine fix applied |
+| Metrics / Observability | ✅ PARTIAL | Prometheus `/metrics` endpoint; Opt-in application-owned HTTP OTLP request spans; collector and downstream production qualification pending (`docs/opentelemetry-tracing.md`) |
+| Data Layer (PostgreSQL + Alembic) | ✅ COMPLETE / VERIFIED | 14 SQLAlchemy models; migrations through `0008_session_refresh_rotation` (including RBAC, approval digest, model budget ledger); `alembic upgrade head` verified; `alembic/env.py` `connectable.dispose()` sync engine fix applied |
 | Model Gateway (Phase 2) | ✅ IMPLEMENTED / LOCAL ONLY | Local provider; OpenAI/Ollama adapters registered; budget enforcement; usage accounting; cloud fallback disabled by default |
 | Memory & Knowledge (Phase 3) | ✅ IMPLEMENTED / PARTIAL | Memory CRUD, search, dedup, retention, tenant isolation, content hash, provenance; **semantic/vector retrieval (JSON embeddings + cosine similarity) and document ingestion pipeline added**; no pgvector extension |
 | Orchestration Engine | ✅ IMPLEMENTED / VERIFIED | Durable bounded task execution; retry with exponential backoff + jitter; cancellation; idempotency; state transition validation; dead-letter handling |
 | Agent Runtime (Phase 6) | ✅ IMPLEMENTED | Approval-gated task execution with audit recording; tenant-scoped permissions; `enabled` flag wired to config; delegates to OrchestrationEngine |
 | SSRF Prevention | ✅ IMPLEMENTED / VERIFIED | `validate_ssrf_safe_url()` blocks private/reserved IPv4 and non-http(s) schemes |
 | Path Traversal Prevention | ✅ IMPLEMENTED / VERIFIED | `validate_safe_path()` confines paths within base directory using `os.path.realpath()` |
-| Voice Intelligence (Phase 4) | ⚠️ IMPLEMENTED / BLOCKED (live) | NVIDIA NIM + local providers, audio validation, policy enforcement, metrics, tests; **live STT/TTS requires audio hardware + provider credentials** |
-| Vision Intelligence (Phase 5) | ⚠️ IMPLEMENTED / BLOCKED (live) | NVIDIA NIM + local providers, image validation, policy enforcement, metrics, tests; **live vision requires GPU + vision model credentials** |
-| Smart Environment (Phase 9) | ⚠️ BLOCKED | Stub only — requires IoT hardware + device credentials |
+| Voice Intelligence (Phase 4) | ⚠️ IMPLEMENTED / BLOCKED (live) | NVIDIA NIM + local providers, audio validation, policy enforcement, metrics, tests; **non-development external media providers denied; local placeholder is not live STT/TTS qualification** |
+| Vision Intelligence (Phase 5) | ⚠️ IMPLEMENTED / BLOCKED (live) | NVIDIA NIM + local providers, image validation, policy enforcement, metrics, tests; **non-development external media providers denied; local placeholder is not live vision qualification** |
+| Smart Environment (Phase 9) | ⚠️ BLOCKED | Outside development, external MQTT/device effects are denied; local placeholder only |
 | Tool & Computer Integration (Phase 7) | ✅ IMPLEMENTED | File, Terminal, Git, Docker, MCP, Browser adapters with SSRF/path traversal prevention, command allowlisting, output bounding, and tool registry |
 | Engineering Intelligence (Phase 8) | ✅ IMPLEMENTED | Repository discovery, architecture analysis, engineering capability registry; all read-only and policy-governed |
-| Dashboard / Clients (Phase 10) | ⚠️ PARTIAL | Operator CLI implemented (`src/jarvis/client/cli.py` + `jarvis.client` library); web, desktop, mobile NOT RUN |
+| Dashboard / Clients (Phase 10) | ⚠️ PARTIAL | Operator CLI and isolated Chromium web checks; actual desktop/mobile and suite integration not qualified |
 | Backup / Restore | ⚠️ PARTIAL | Documentation implemented (`docs/backup-restore.md`); restore drill automated via `scripts/drill_restore.py`, `scripts/backup_db.py`, `scripts/restore_db.py`, `scripts/seed_drill_data.py` (requires live PostgreSQL to execute) |
 | Kubernetes / Helm | ❌ NOT RUN | Deferred per blueprint §16.3 |
 | GPG Commit Signing | ✅ VERIFIED | Functional via loopback pinentry (`.github/scripts/gpg-loopback.sh`, no passphrase required); `git commit -S` + `git verify-commit` → Good signature; `commit.gpgsign=true`, `user.signingkey=46ABBD40...` |
@@ -130,7 +125,7 @@ and memories.
 | Policy Engine | `src/jarvis/core/policy.py` | ALLOW / DENY / REQUIRE_APPROVAL / REQUIRE_REAUTHENTICATION / OUT_OF_SCOPE decisions; default-deny |
 | Logging | `src/jarvis/core/logging.py` | Structured JSON logging with `SecretFilter` redaction |
 | Metrics | `src/jarvis/core/metrics.py` | Prometheus counters, gauges, histograms for requests, models, agents, tools, approvals |
-| Tracing | `src/jarvis/core/tracing.py` | OpenTelemetry tracing module; no-op when opentelemetry not installed |
+| Tracing | `src/jarvis/core/tracing.py` | Opt-in bounded application-owned HTTP OTLP request spans; full distributed traces not qualified |
 | Exceptions | `src/jarvis/core/exceptions.py` | Typed exception hierarchy (AuthN, AuthZ, NotFound, Conflict, Validation, Policy, Provider, Tool, Task, Agent, Memory) |
 
 ### Identity & Access Management
@@ -307,7 +302,7 @@ Report security vulnerabilities through [GitHub private vulnerability reporting]
 | `JARVIS_HOST` | string | `127.0.0.1` | No | Bind host |
 | `JARVIS_PORT` | int | `8000` | No | Bind port |
 | `JARVIS_DEBUG` | bool | `false` | No | Debug mode |
-| `JARVIS_WORKERS` | int | `1` | No | Number of worker processes |
+| `JARVIS_WORKERS` | int | `1` | No | Production requires one worker; the HTTP rate limiter is process-local |
 | `JARVIS_DATABASE_URL` | string | `REPLACE_ME` | No | PostgreSQL connection URL — set via `JARVIS_DATABASE_URL`; no default credentials |
 | `JARVIS_DATABASE_ECHO` | bool | `false` | No | SQL statement logging |
 | `JARVIS_DATABASE_POOL_SIZE` | int | `10` | No | Connection pool size |

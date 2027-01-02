@@ -231,25 +231,32 @@ class SmartEnvironmentService:
         self.provider = provider or LocalSmartEnvironmentProvider()
         self.enabled = enabled
 
-    def _require_enabled(self) -> None:
+    def require_enabled(self) -> None:
         if not self.enabled:
             raise RuntimeError(
                 "Smart environment is disabled. "
                 "Set JARVIS_SMART_ENVIRONMENT_ENABLED=true to enable."
             )
+        if (
+            settings.app_env != "development"
+            and type(self.provider) is not LocalSmartEnvironmentProvider
+        ):
+            raise RuntimeError(
+                "External smart environment provider is not qualified for deployment"
+            )
 
     async def list_devices(self) -> list[dict[str, Any]]:
-        self._require_enabled()
+        self.require_enabled()
         return await self.provider.list_devices()
 
     async def get_device_state(self, device_id: str) -> dict[str, Any]:
-        self._require_enabled()
+        self.require_enabled()
         return await self.provider.get_device_state(device_id)
 
     async def set_device_state(
         self, device_id: str, state: dict[str, Any]
     ) -> dict[str, Any]:
-        self._require_enabled()
+        self.require_enabled()
         return await self.provider.set_device_state(device_id, state)
 
 

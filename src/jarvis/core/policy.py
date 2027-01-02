@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from jarvis.core.config import settings
 from jarvis.core.logging import get_logger
 from jarvis.core.security import Permission
 
@@ -38,15 +39,23 @@ ALL_DECISIONS = frozenset(
 )
 
 # Actions that always require explicit approval regardless of permissions.
-# NOTE: DATABASE_MUTATE is intentionally NOT here. Ordinary data mutations
-# (create/update/delete task, memory, conversation) are gated by the
-# database.mutate permission alone; they do not require a separate approval.
-# Only high-risk deployment execution requires explicit approval.
+# DATABASE_MUTATE is not globally approval-gated; destructive endpoint policy
+# can apply an additional approval requirement. Queued task metadata admission
+# uses TASK_REQUEST, which is distinct from consequential execution.
 APPROVAL_REQUIRED_ACTIONS = frozenset(
     {
         Permission.DEPLOYMENT_EXECUTE,
     }
 )
+
+
+def effective_task_risk(requested: str) -> str:
+    """Conservative risk floor; free-form task text is not a trusted classifier."""
+    if requested not in ("low", "medium", "high", "critical"):
+        return "critical"
+    if settings.app_env != "development" and requested == "low":
+        return "medium"
+    return requested
 
 
 @dataclass(frozen=True)

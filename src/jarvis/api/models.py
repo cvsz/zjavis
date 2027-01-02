@@ -197,7 +197,7 @@ async def list_usage(
     _ = tenant
     budget_limit = int(settings.model_gateway_budget_limit)
     stats: list[UsageStatsResponse] = []
-    for key, detail in gateway.usage_stats().items():
+    for key, detail in (await gateway.current_usage_stats()).items():
         used = int(detail.get("used", 0))
         stats.append(
             UsageStatsResponse(
@@ -207,10 +207,8 @@ async def list_usage(
                 ),
                 used=used,
                 limit=budget_limit,
-                remaining=max(budget_limit - used, 0),
-                percent_used=round((used / budget_limit) * 100, 2)
-                if budget_limit
-                else 0.0,
+                remaining=int(detail.get("remaining", max(budget_limit - used, 0))),
+                percent_used=float(detail.get("percentage_used", 0.0)),
                 exceeded=bool(detail.get("exceeded", False)),
             )
         )

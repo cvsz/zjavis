@@ -69,6 +69,11 @@ class Settings(BaseSettings):
     def _validate_production_secret(self) -> Settings:
         """Fail closed in production if defaults are used."""
         if self.app_env == "production":
+            if self.workers != 1:
+                raise ValueError(
+                    "JARVIS_WORKERS must be 1 in production while HTTP rate limiting "
+                    "is process-local"
+                )
             if self.app_secret in ("REPLACE_ME", "", None):
                 raise ValueError(
                     "JARVIS_APP_SECRET must be set to a real value when JARVIS_APP_ENV=production"
@@ -81,6 +86,9 @@ class Settings(BaseSettings):
 
     access_token_expire_minutes: int = Field(
         default=30, description="Access token expiration in minutes"
+    )
+    refresh_token_expire_days: int = Field(
+        default=7, ge=1, le=30, description="Absolute refresh session lifetime in days"
     )
     algorithm: str = Field(default="HS256", description="JWT signing algorithm")
 
@@ -117,7 +125,11 @@ class Settings(BaseSettings):
     )
     ollama_base_url: str | None = Field(
         default=None,
-        description="Ollama base URL (default: http://localhost:11434)",
+        description="Ollama base URL (unset disables provider; bounded local requires http://127.0.0.1:11434)",
+    )
+    ollama_bounded_local: bool = Field(
+        default=True,
+        description="Require bounded loopback Ollama admission; disable only for trusted remote Ollama",
     )
     ollama_default_model: str | None = Field(
         default="llama3",

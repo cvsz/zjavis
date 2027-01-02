@@ -104,6 +104,9 @@ async def create_agent(
 @router.get("", response_model=list[AgentResponse])
 async def list_agents(
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="list agents")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
     is_active: bool | None = None,
     limit: int = 50,
@@ -136,6 +139,9 @@ async def list_agents(
 async def get_agent(
     agent_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="get agent")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> AgentResponse:
     """Get a single agent by ID."""

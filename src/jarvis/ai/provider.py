@@ -390,13 +390,20 @@ class OllamaProviderAdapter(ProviderAdapter):
             or message.get("tool_calls")
         ):
             raise ProviderError("Unexpected local model response")
+        if bounded and (
+            "prompt_eval_count" not in data
+            or "eval_count" not in data
+            or "done_reason" not in data
+        ):
+            raise ProviderError("Missing bounded local inference result metadata")
         prompt = data.get("prompt_eval_count", 0)
         tokens = data.get("eval_count", 0)
         if any(type(value) is not int or value < 0 for value in (prompt, tokens)):
             raise ProviderError("Invalid Ollama usage")
         if bounded and (
-            tokens > payload["options"]["num_predict"]
-            or data.get("done_reason", "stop") != "stop"
+            not 1 <= prompt <= payload["options"]["num_ctx"]
+            or not 1 <= tokens <= payload["options"]["num_predict"]
+            or data.get("done_reason") != "stop"
         ):
             raise ProviderError("Unexpected bounded local inference result")
         return {
@@ -459,27 +466,10 @@ class OllamaProviderAdapter(ProviderAdapter):
                         except json.JSONDecodeError:
                             continue
         except httpx.HTTPStatusError as exc:
-            logger.error(
-                "Ollama provider streaming error",
-                extra={
-                    "provider": self.provider_name,
-                    "model": model,
-                    "status_code": exc.response.status_code,
-                    "error": exc.response.text[:200],
-                },
-            )
+            # Streaming response bodies may be unread and contain sensitive text.
+            # Report only the status, consistent with non-streaming completion.
             raise ProviderError(
                 f"Ollama provider streaming error: {exc.response.status_code}"
-            ) from exc
-        except httpx.RequestError as exc:
-            logger.error(
-                "Ollama provider streaming connection error",
-                extra={
-                    "provider": self.provider_name,
-                    "model": model,
-                    "error": str(exc),
-                },
-            )
-            raise ProviderError(
-                f"Ollama provider streaming connection error: {exc}"
-            ) from exc
+            ) from None
+        except httpx.RequestError:
+            raise ProviderError("Ollama provider streaming connection error") from None

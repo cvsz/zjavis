@@ -84,6 +84,13 @@ async def describe_image(
             detail="Vision interface is disabled. Set JARVIS_VISION_ENABLED=true to enable.",
         )
     await get_current_user(session, authorization)
+    try:
+        vision.require_enabled()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Vision provider is unavailable",
+        ) from exc
     image_bytes = _decode_image(request.image_b64)
     validate_image(image_bytes)
     start = time.time()
@@ -141,6 +148,13 @@ async def analyze_image(
             detail="Vision interface is disabled. Set JARVIS_VISION_ENABLED=true to enable.",
         )
     await get_current_user(session, authorization)
+    try:
+        vision.require_enabled()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Vision provider is unavailable",
+        ) from exc
     image_bytes = _decode_image(request.image_b64)
     validate_image(image_bytes)
     start = time.time()

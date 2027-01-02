@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
 
 permissions:
   contents: read
@@ -62,6 +63,14 @@ jobs:
           echo "JARVIS_APP_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" >> $GITHUB_ENV
           # Use a test DB password that matches the PostgreSQL service for compatibility
           echo "CI_TEST_DB_PW=jarvis" >> $GITHUB_ENV
+      - name: Apply migrations and check ORM schema parity
+        run: |
+          PYTHONPATH=src python3 -m alembic upgrade head
+          PYTHONPATH=src python3 -m alembic check
+        env:
+          JARVIS_DATABASE_URL: postgresql+psycopg://jarvis:${{ env.CI_TEST_DB_PW }}@localhost:5432/jarvis
+          JARVIS_APP_SECRET: ${{ env.JARVIS_APP_SECRET }}
+
       - name: Unit + integration tests
         run: PYTHONPATH=src python3 -m pytest tests/unit tests/integration
         env:

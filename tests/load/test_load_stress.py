@@ -112,4 +112,5 @@ class TestLoadStress:
         assert agg.ok == 3
         assert agg.failed == 0
         assert agg.p95 > 0.0
-        assert agg.rps > 0.0
+        agg.elapsed_seconds = 0.25
+        assert agg.rps == 12.0

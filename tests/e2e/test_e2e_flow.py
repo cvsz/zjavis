@@ -11,6 +11,7 @@ reliably without external services (PostgreSQL is available locally).
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -18,6 +19,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from jarvis.api.health import ReadinessProbe, get_readiness_probe
 from jarvis.api.main import create_app
 from jarvis.db import get_session
 
@@ -74,6 +76,14 @@ def _make_app() -> TestClient:
         yield cast(AsyncSession, fake_session)
 
     app.dependency_overrides[get_session] = _override_get_session
+
+    # Readiness owns a separate session factory, not a request dependency.
+    @asynccontextmanager
+    async def _readiness_sessions():
+        yield cast(AsyncSession, fake_session)
+
+    probe = ReadinessProbe(_readiness_sessions)
+    app.dependency_overrides[get_readiness_probe] = lambda: probe
     return TestClient(app)
 
 

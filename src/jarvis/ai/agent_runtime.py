@@ -24,6 +24,7 @@ from jarvis.approval import ApprovalService
 from jarvis.audit import CAT_AGENT, OUTCOME_FAILURE, OUTCOME_SUCCESS, AuditService
 from jarvis.core.exceptions import NotFoundError
 from jarvis.core.logging import get_logger
+from jarvis.core.policy import effective_task_risk
 from jarvis.db.models import Agent, Task
 from jarvis.orchestration import OrchestrationEngine, TaskContext
 
@@ -75,15 +76,15 @@ class AgentRuntime:
         return task
 
     async def _requires_approval(self, task: Task) -> bool:
-        """High and medium risk tasks require approval."""
-        return task.risk_classification in ("medium", "high")
+        """Only explicitly low-risk tasks may run without approval."""
+        return bool(effective_task_risk(str(task.risk_classification)) != "low")
 
     async def _is_approved(self, task: Task) -> bool:
         approval_service = ApprovalService(self.session)
         task_uuid = self._uuid(task.id)
         if task_uuid is None:
             return False
-        return bool(await approval_service.is_approved(task_uuid))
+        return bool(await approval_service.consume_approval(task))
 
     async def _record_audit(
         self,
@@ -165,6 +166,13 @@ class AgentRuntime:
             agent_id = self._uuid(task.agent_id)
             if agent_id is not None:
                 agent = await self._load_agent(agent_id)
+                if str(agent.tenant_id) != str(task.tenant_id):
+                    from jarvis.core.exceptions import AuthorizationError
+
+                    raise AuthorizationError(
+                        "Agent does not belong to the task tenant",
+                        code="tenant_isolation_violation",
+                    )
                 if not agent.is_active:
                     from jarvis.core.exceptions import AuthorizationError
 
@@ -201,7 +209,7 @@ class AgentRuntime:
         system_prompt = (
             f"You are an autonomous agent ({agent_name}). "
             f"Execute the following task: {task.task_type!s}. "
-            f"Risk classification: {task.risk_classification!s}."
+            f"Risk classification: {effective_task_risk(str(task.risk_classification))}."
         )
         user_content = (
             f"Task: {task.task_type!s}\nDetails: Execute using available tools."

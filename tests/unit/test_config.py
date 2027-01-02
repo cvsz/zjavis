@@ -109,3 +109,28 @@ def test_cloud_fallback_disabled_by_default() -> None:
     with patch.dict(os.environ, _TEST_ENV, clear=True):
         s = Settings(_env_file=None)
         assert s.cloud_fallback_enabled is False
+
+
+@pytest.mark.parametrize("workers", ["0", "2", "8"])
+def test_production_requires_single_worker(workers: str) -> None:
+    """The process-local HTTP limiter must not multiply with worker count."""
+    env = {
+        **_TEST_ENV,
+        "JARVIS_APP_ENV": "production",
+        "JARVIS_WORKERS": workers,
+    }
+    with (
+        patch.dict(os.environ, env, clear=True),
+        pytest.raises(ValueError, match="JARVIS_WORKERS"),
+    ):
+        Settings(_env_file=None)
+
+
+def test_production_single_worker_is_supported() -> None:
+    env = {
+        **_TEST_ENV,
+        "JARVIS_APP_ENV": "production",
+        "JARVIS_WORKERS": "1",
+    }
+    with patch.dict(os.environ, env, clear=True):
+        assert Settings(_env_file=None).workers == 1

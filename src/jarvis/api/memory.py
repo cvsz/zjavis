@@ -8,7 +8,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -100,6 +100,9 @@ async def create_memory(
 @router.get("", response_model=list[MemoryResponse])
 async def list_memories(
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="list memories")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
     memory_type: str | None = None,
     limit: int = 50,
@@ -110,6 +113,7 @@ async def list_memories(
     service = MemoryService(session)
     memories = await service.search_memories(
         tenant_id=str(tenant.id),
+        user_id=str(user.id),
         memory_type=memory_type,
         limit=limit,
     )
@@ -137,13 +141,18 @@ async def list_memories(
 async def get_memory(
     memory_id: UUID,
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="get memory")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> MemoryResponse:
     """Get a single memory by ID."""
     user = await get_current_user(session, authorization)
     tenant = await get_or_create_user_tenant(session, user)
     service = MemoryService(session)
-    memory = await service.get_memory(str(memory_id), str(tenant.id))
+    memory = await service.get_memory(
+        str(memory_id), str(tenant.id), user_id=str(user.id)
+    )
     if memory is None:
         raise NotFoundError(f"Memory not found: {memory_id}")
     return MemoryResponse(
@@ -180,7 +189,9 @@ async def delete_memory(
     user = await get_current_user(session, authorization)
     tenant = await get_or_create_user_tenant(session, user)
     service = MemoryService(session)
-    deleted = await service.delete_memory(str(memory_id), str(tenant.id))
+    deleted = await service.delete_memory(
+        str(memory_id), str(tenant.id), user_id=str(user.id)
+    )
     if not deleted:
         raise NotFoundError(f"Memory not found: {memory_id}")
 
@@ -272,15 +283,30 @@ async def search_memory(
     conversation_id: UUID,
     query: str,
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(required_permission=Permission.READ, action="search memory")
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
     limit: int = 10,
 ) -> list[MemoryResponse]:
     """Search memory within a conversation."""
     user = await get_current_user(session, authorization)
     tenant = await get_or_create_user_tenant(session, user)
+    conv_result = await session.execute(
+        select(Conversation).where(
+            Conversation.id == conversation_id,
+            Conversation.user_id == user.id,
+            Conversation.tenant_id == tenant.id,
+        )
+    )
+    if conv_result.scalar_one_or_none() is None:
+        raise NotFoundError(f"Conversation not found: {conversation_id}")
     service = MemoryService(session)
     memories = await service.search_memories(
         tenant_id=str(tenant.id),
+        user_id=str(user.id),
+        source_type="conversation",
+        source_id=str(conversation_id),
         memory_type="conversation",
         query=query,
         limit=limit,
@@ -316,6 +342,12 @@ class IngestRequest(BaseModel):
     confidence: int | None = Field(default=80, ge=0, le=100)
     chunk_size: int = Field(default=1000, ge=100, le=10000)
     overlap: int = Field(default=200, ge=0, le=1000)
+
+    @model_validator(mode="after")
+    def validate_chunk_progress(self) -> IngestRequest:
+        if self.overlap >= self.chunk_size:
+            raise ValueError("overlap must be smaller than chunk_size")
+        return self
 
 
 class IngestResponse(BaseModel):
@@ -388,6 +420,11 @@ async def ingest_document(
 async def semantic_search_memory(
     request: SemanticSearchRequest,
     session: AsyncSession = Depends(get_session),  # noqa: B008
+    _: None = Depends(
+        require_policy(
+            required_permission=Permission.READ, action="semantic search memory"
+        )
+    ),
     authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> list[MemoryResponse]:
     """Semantic (vector-similarity) search across tenant memories."""
@@ -396,6 +433,7 @@ async def semantic_search_memory(
     service = MemoryService(session)
     results = await service.search_memories_semantic(
         tenant_id=str(tenant.id),
+        user_id=str(user.id),
         query=request.query,
         memory_type=request.memory_type,
         limit=request.limit,

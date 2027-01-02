@@ -135,6 +135,9 @@ def create_access_token(
     }
     if additional_claims:
         payload.update(additional_claims)
+    # Each issued bearer token needs an independent session identifier,
+    # even when the same user logs in more than once within a second.
+    payload["jti"] = secrets.token_urlsafe(32)
 
     header_b64 = _encode_b64j(header)
     payload_b64 = _encode_b64j(payload)
@@ -223,7 +226,9 @@ class Permission:
     CONTAINER_INSPECT = "container.inspect"
     DATABASE_READ = "database.read"
     DATABASE_MUTATE = "database.mutate"
+    TASK_REQUEST = "task.request"
     DEPLOYMENT_REQUEST = "deployment.request"
+    DEPLOYMENT_APPROVE = "deployment.approve"
     DEPLOYMENT_EXECUTE = "deployment.execute"
     SECRETS_METADATA_READ = "secrets.metadata.read"
     VOICE_READ = "voice.read"
@@ -242,7 +247,9 @@ class Permission:
             cls.CONTAINER_INSPECT,
             cls.DATABASE_READ,
             cls.DATABASE_MUTATE,
+            cls.TASK_REQUEST,
             cls.DEPLOYMENT_REQUEST,
+            cls.DEPLOYMENT_APPROVE,
             cls.DEPLOYMENT_EXECUTE,
             cls.SECRETS_METADATA_READ,
             cls.VOICE_READ,
