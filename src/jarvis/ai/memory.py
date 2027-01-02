@@ -13,7 +13,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jarvis.core.logging import get_logger
@@ -199,11 +199,18 @@ class MemoryService:
 
         # Check for duplicate content
         existing = await self.session.execute(
-            select(Memory).where(
+            select(Memory)
+            .where(
                 Memory.content_hash == content_hash,
                 Memory.tenant_id == tenant_id,
-                Memory.is_deleted == False,
+                Memory.user_id == user_id,
+                Memory.memory_type == memory_type,
+                Memory.source_type == source_type,
+                Memory.source_id == source_id,
+                Memory.is_deleted.is_(False),
+                or_(Memory.expires_at.is_(None), Memory.expires_at > datetime.now(UTC)),
             )
+            .limit(1)
         )
         existing_memory = existing.scalar_one_or_none()
         if existing_memory:
@@ -211,7 +218,6 @@ class MemoryService:
                 "Duplicate memory detected, returning existing",
                 extra={
                     "memory_id": str(existing_memory.id),
-                    "content_hash": content_hash,
                 },
             )
             return existing_memory
@@ -242,7 +248,7 @@ class MemoryService:
                 "Failed to persist memory",
                 extra={
                     "tenant_id": tenant_id,
-                    "error": str(exc),
+                    "error_type": type(exc).__name__,
                 },
             )
             raise
@@ -253,7 +259,6 @@ class MemoryService:
                 "memory_id": str(memory.id),
                 "tenant_id": str(tenant_id),
                 "memory_type": memory_type,
-                "content_hash": content_hash,
             },
         )
         return memory
@@ -262,6 +267,8 @@ class MemoryService:
         self,
         memory_id: str,
         tenant_id: str,
+        *,
+        user_id: str | None = None,
     ) -> Memory | None:
         """Retrieve a memory by ID with tenant isolation.
 
@@ -272,13 +279,15 @@ class MemoryService:
         Returns:
             Memory object or None if not found.
         """
-        result = await self.session.execute(
-            select(Memory).where(
-                Memory.id == memory_id,
-                Memory.tenant_id == tenant_id,
-                Memory.is_deleted == False,
-            )
+        query_stmt = select(Memory).where(
+            Memory.id == memory_id,
+            Memory.tenant_id == tenant_id,
+            Memory.is_deleted.is_(False),
+            or_(Memory.expires_at.is_(None), Memory.expires_at > datetime.now(UTC)),
         )
+        if user_id is not None:
+            query_stmt = query_stmt.where(Memory.user_id == user_id)
+        result = await self.session.execute(query_stmt)
         return result.scalar_one_or_none()
 
     async def search_memories(
@@ -305,7 +314,8 @@ class MemoryService:
         """
         query_stmt = select(Memory).where(
             Memory.tenant_id == tenant_id,
-            Memory.is_deleted == False,
+            Memory.is_deleted.is_(False),
+            or_(Memory.expires_at.is_(None), Memory.expires_at > datetime.now(UTC)),
         )
 
         if memory_type:
@@ -329,6 +339,8 @@ class MemoryService:
         self,
         memory_id: str,
         tenant_id: str,
+        *,
+        user_id: str | None = None,
     ) -> bool:
         """Soft-delete a memory item with tenant isolation.
 
@@ -339,7 +351,7 @@ class MemoryService:
         Returns:
             True if memory was found and deleted, False otherwise.
         """
-        memory = await self.get_memory(memory_id, tenant_id)
+        memory = await self.get_memory(memory_id, tenant_id, user_id=user_id)
         if memory is None:
             return False
 
@@ -372,7 +384,9 @@ class MemoryService:
         logger.info("Expired memories deleted", extra={"count": count})
         return count
 
-    async def get_memory_stats(self, tenant_id: str) -> dict[str, Any]:
+    async def get_memory_stats(
+        self, tenant_id: str, *, user_id: str | None = None
+    ) -> dict[str, Any]:
         """Get memory statistics for a tenant.
 
         Args:
@@ -381,12 +395,14 @@ class MemoryService:
         Returns:
             Dict with memory statistics.
         """
-        result = await self.session.execute(
-            select(Memory).where(
-                Memory.tenant_id == tenant_id,
-                Memory.is_deleted == False,
-            )
+        query_stmt = select(Memory).where(
+            Memory.tenant_id == tenant_id,
+            Memory.is_deleted.is_(False),
+            or_(Memory.expires_at.is_(None), Memory.expires_at > datetime.now(UTC)),
         )
+        if user_id is not None:
+            query_stmt = query_stmt.where(Memory.user_id == user_id)
+        result = await self.session.execute(query_stmt)
         memories = result.scalars().all()
 
         type_counts: dict[str, int] = {}
@@ -407,6 +423,7 @@ class MemoryService:
         memory_type: str | None = None,
         limit: int = 10,
         threshold: float = 0.0,
+        user_id: str | None = None,
     ) -> list[tuple[Memory, float]]:
         """Semantic (vector-similarity) search over memories with tenant isolation.
 
@@ -432,11 +449,15 @@ class MemoryService:
 
         query_stmt = select(Memory).where(
             Memory.tenant_id == tenant_id,
-            Memory.is_deleted == False,
+            Memory.is_deleted.is_(False),
+            or_(Memory.expires_at.is_(None), Memory.expires_at > datetime.now(UTC)),
             Memory.embedding.is_not(None),
         )
         if memory_type:
             query_stmt = query_stmt.where(Memory.memory_type == memory_type)
+
+        if user_id is not None:
+            query_stmt = query_stmt.where(Memory.user_id == user_id)
 
         result = await self.session.execute(query_stmt)
         memories = result.scalars().all()
@@ -447,6 +468,8 @@ class MemoryService:
             # Defensive Python-side filters (the SQL query also applies them,
             # but this keeps behavior correct when the session is mocked).
             if str(memory.tenant_id) != str(tenant_id):
+                continue
+            if user_id is not None and str(memory.user_id) != str(user_id):
                 continue
             if memory_type is not None and str(memory.memory_type) != memory_type:
                 continue
@@ -521,10 +544,10 @@ class MemoryService:
         except Exception as exc:
             await self.session.rollback()
             logger.error(
-                "Partial memory ingestion failed, rolled back",
+                "Partial memory ingestion failed; current transaction rolled back",
                 extra={
                     "tenant_id": tenant_id,
-                    "error": str(exc),
+                    "error_type": type(exc).__name__,
                     "created_so_far": len(created),
                 },
             )

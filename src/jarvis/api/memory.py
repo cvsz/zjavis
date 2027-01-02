@@ -110,6 +110,7 @@ async def list_memories(
     service = MemoryService(session)
     memories = await service.search_memories(
         tenant_id=str(tenant.id),
+        user_id=str(user.id),
         memory_type=memory_type,
         limit=limit,
     )
@@ -143,7 +144,9 @@ async def get_memory(
     user = await get_current_user(session, authorization)
     tenant = await get_or_create_user_tenant(session, user)
     service = MemoryService(session)
-    memory = await service.get_memory(str(memory_id), str(tenant.id))
+    memory = await service.get_memory(
+        str(memory_id), str(tenant.id), user_id=str(user.id)
+    )
     if memory is None:
         raise NotFoundError(f"Memory not found: {memory_id}")
     return MemoryResponse(
@@ -180,7 +183,9 @@ async def delete_memory(
     user = await get_current_user(session, authorization)
     tenant = await get_or_create_user_tenant(session, user)
     service = MemoryService(session)
-    deleted = await service.delete_memory(str(memory_id), str(tenant.id))
+    deleted = await service.delete_memory(
+        str(memory_id), str(tenant.id), user_id=str(user.id)
+    )
     if not deleted:
         raise NotFoundError(f"Memory not found: {memory_id}")
 
@@ -414,6 +419,7 @@ async def semantic_search_memory(
     service = MemoryService(session)
     results = await service.search_memories_semantic(
         tenant_id=str(tenant.id),
+        user_id=str(user.id),
         query=request.query,
         memory_type=request.memory_type,
         limit=request.limit,
