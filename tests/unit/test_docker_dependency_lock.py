@@ -27,3 +27,13 @@ def test_dockerfile_requires_pinned_same_platform_base_and_hashes() -> None:
     assert "apt-get install" not in source
     assert "USER appuser" in source
     assert "useradd" in source
+
+
+def test_tracing_http_client_declared_at_verified_typed_version() -> None:
+    """CI and local runs must not resolve an untyped transitive requests."""
+    requirements = (ROOT / "requirements.txt").read_text().splitlines()
+    locked = (
+        (ROOT / "requirements-py314-linux-x86_64.lock.txt").read_text().splitlines()
+    )
+    assert "requests==2.34.2" in requirements
+    assert "requests==2.34.2" in locked
