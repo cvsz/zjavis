@@ -436,3 +436,19 @@ class TestToolRegistry:
 
     def test_get_unknown_tool(self) -> None:
         assert get_tool("nonexistent") is None
+
+
+@pytest.mark.asyncio
+async def test_host_terminal_disabled_in_production(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "app_env", "production")
+    adapter = TerminalToolAdapter(enabled=True)
+    runner = AsyncMock()
+    monkeypatch.setattr(adapter, "_run_command", runner)
+    result = await adapter.execute(action="run", params={"command": ["echo", "hello"]})
+    assert not result.success
+    assert "disabled in production" in result.error
+    runner.assert_not_called()

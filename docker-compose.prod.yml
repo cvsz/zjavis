@@ -1,31 +1,61 @@
-# JARVIS Production Docker Compose for core.zeaz.dev
-# Usage:
-#   cp .env.production.example .env
-#   Edit .env with real values (JARVIS_APP_SECRET, ELEVENLABS_API_KEY, etc.)
-#   docker compose -f docker-compose.prod.yml up -d
+# Production core stack. Configure the host's reverse proxy and TLS separately.
+# Never start against an existing database without an approved migration plan.
+x-jarvis-environment: &jarvis-environment
+  PYTHONPATH: /app/src
+  JARVIS_APP_ENV: production
+  JARVIS_APP_SECRET: ${JARVIS_APP_SECRET:?set a strong random secret}
+  JARVIS_DATABASE_URL: ${JARVIS_DATABASE_URL:?set the approved database URL}
+  JARVIS_DEBUG: "false"
+  JARVIS_LOG_LEVEL: info
+  JARVIS_HOST: 0.0.0.0
+  JARVIS_PORT: "8000"
+  JARVIS_WORKERS: "1"
+  JARVIS_CLOUD_FALLBACK_ENABLED: "false"
+  JARVIS_MODEL_GATEWAY_ENABLED: ${JARVIS_MODEL_GATEWAY_ENABLED:-false}
+  JARVIS_OLLAMA_BOUNDED_LOCAL: "true"
+  JARVIS_OLLAMA_BASE_URL: http://127.0.0.1:11434
+  JARVIS_OLLAMA_DEFAULT_MODEL: ${JARVIS_OLLAMA_DEFAULT_MODEL:-llama3}
 
 services:
-  jarvis:
+  migrate:
+    image: ${JARVIS_IMAGE:-jarvis:local}
     build:
-      context: ..
+      context: .
       dockerfile: Dockerfile
-    image: jarvis:local
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      - PYTHONPATH=/app/src
-      - JARVIS_HOST=0.0.0.0
-      - JARVIS_PORT=8000
-    ports:
-      - "127.0.0.1:8000:8000"  # Only expose to nginx on localhost
+    command: ["python3", "-m", "alembic", "upgrade", "head"]
+    restart: "no"
+    environment: *jarvis-environment
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
     networks:
       - jarvis-network
+
+  jarvis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${JARVIS_IMAGE:-jarvis:local}
+    restart: unless-stopped
+    environment: *jarvis-environment
+    ports:
+      - "127.0.0.1:${JARVIS_HOST_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - jarvis-network
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 30s
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5).close()"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -36,82 +66,57 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: jarvis
-      POSTGRES_PASSWORD: ${ZJAVIS_POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_PASSWORD: ${ZJAVIS_POSTGRES_PASSWORD:?set in private environment}
       POSTGRES_DB: jarvis
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres18_data:/var/lib/postgresql
     networks:
       - jarvis-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U jarvis -d jarvis"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      interval: 10s
+      timeout: 5s
+      retries: 5
       start_period: 30s
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: redis-server --appendonly yes --requirepass ${ZJAVIS_REDIS_PASSWORD:?set in .env}
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${ZJAVIS_REDIS_PASSWORD:?set in private environment}
     environment:
-      REDISCLI_AUTH: ${ZJAVIS_REDIS_PASSWORD:?set in .env}
+      REDISCLI_AUTH: ${ZJAVIS_REDIS_PASSWORD:?set in private environment}
     volumes:
       - redis_data:/data
     networks:
       - jarvis-network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   ollama:
     image: ollama/ollama:0.5.7
+    profiles: ["ollama"]
     restart: unless-stopped
+    network_mode: "service:jarvis"
+    environment:
+      OLLAMA_HOST: "127.0.0.1:11434"
     volumes:
       - ollama_data:/root/.ollama
-    networks:
-      - jarvis-network
-    ports:
-      - "127.0.0.1:11434:11434"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:11434/api/tags"]
+      test: ["CMD", "ollama", "list"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 30s
-
-  # nginx reverse proxy for SSL termination
-  nginx:
-    image: nginx:alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx/core.zeaz.dev.conf:/etc/nginx/conf.d/jarvis.conf:ro
-      - ./certbot/conf:/etc/letsencrypt:ro
-      - ./certbot/www:/var/www/certbot:ro
-    depends_on:
-      - jarvis
-    networks:
-      - jarvis-network
-    # Comment out the 443 port until you have SSL certificates
-    # Then run: certbot --nginx -d core.zeaz.dev -d www.core.zeaz.dev
-
-  certbot:
-    image: certbot/certbot:v2.10.0
-    restart: unless-stopped
-    networks:
-      - jarvis-network
-    volumes:
-      - ./certbot/conf:/etc/letsencrypt
-      - ./certbot/www:/var/www/certbot
-    entrypoint: "/bin/sh -c 'trap exit TERM; until /etc/init.d/nginx status; do sleep 5; done; certbot certonly --webroot -w /var/www/certbot --email REPLACE_ME_ADMIN_EMAIL -d core.zeaz.dev -d www.core.zeaz.dev --agree-tos --no-eff-email --force-renewal; exec cron -f'"
 
 volumes:
-  postgres_data:
+  postgres18_data:
   redis_data:
   ollama_data:
 

@@ -12,6 +12,7 @@ import asyncio
 import os
 from typing import Any
 
+from jarvis.core.config import settings
 from jarvis.core.exceptions import ValidationError
 from jarvis.core.logging import get_logger
 from jarvis.core.security import validate_ssrf_safe_url
@@ -95,6 +96,14 @@ class TerminalToolAdapter(BaseToolAdapter):
             A :class:`ToolResult`` with the command output.
         """
         self._require_enabled()
+        # No OS sandbox is available here. Do not expose host subprocesses
+        # (including delegated Git/Docker runners) in production.
+        if settings.app_env == "production":
+            return ToolResult(
+                success=False,
+                error="Host terminal execution is disabled in production",
+                provider=self.provider_name,
+            )
 
         if action != "run":
             return ToolResult(
