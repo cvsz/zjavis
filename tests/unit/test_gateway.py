@@ -286,3 +286,83 @@ async def test_cloud_route_disabled_before_adapter_call(monkeypatch):
     with pytest.raises(ProviderError, match="Cloud inference is disabled"):
         await gateway.complete(task_type="external", messages=[])
     mock.assert_not_called()
+
+
+def test_configured_ollama_is_default(monkeypatch):
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "default_provider", "ollama")
+    monkeypatch.setattr(settings, "default_model", "fixture:latest")
+    monkeypatch.setattr(settings, "ollama_default_model", "fixture:latest")
+    monkeypatch.setattr(settings, "ollama_base_url", "http://127.0.0.1:11434")
+    gateway = ModelGateway()
+    assert gateway.route().provider == "ollama"
+    assert gateway.route().model == "fixture:latest"
+    assert gateway.route(task_type="generic-task").provider == "ollama"
+
+
+@pytest.mark.parametrize(
+    "provider,model,url",
+    [
+        ("ollama", "fixture:latest", None),
+        ("ollama", "wrong", "http://127.0.0.1:11434"),
+        ("unknown", "local-model", None),
+        ("openai", "gpt-4", None),
+    ],
+)
+def test_invalid_default_never_echoes(monkeypatch, provider, model, url):
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "default_provider", provider)
+    monkeypatch.setattr(settings, "default_model", model)
+    monkeypatch.setattr(settings, "ollama_default_model", "fixture:latest")
+    monkeypatch.setattr(settings, "ollama_base_url", url)
+    monkeypatch.setattr(settings, "cloud_fallback_enabled", False)
+    with pytest.raises(ProviderError, match="configuration is invalid"):
+        ModelGateway().route()
+
+
+def test_explicit_unavailable_provider_never_echoes(monkeypatch):
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "ollama_base_url", None)
+    with pytest.raises(ProviderError, match="provider is unavailable"):
+        ModelGateway().route(task_type="ollama")
+
+
+@pytest.mark.asyncio
+async def test_budget_blocks_production_multiple_workers(monkeypatch):
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "workers", 2)
+    with pytest.raises(ProviderError, match="single production worker"):
+        await ModelGateway().complete(messages=[], max_tokens=8)
+
+
+@pytest.mark.asyncio
+async def test_budget_aggregate_and_invalid_window(monkeypatch):
+    from jarvis.core.config import settings
+
+    monkeypatch.setattr(settings, "model_gateway_budget_enabled", True)
+    monkeypatch.setattr(settings, "model_gateway_budget_limit", 10)
+    gateway = ModelGateway()
+    gateway._usage["another:model"] = 5
+    with pytest.raises(ProviderError, match="Budget exceeded"):
+        await gateway.complete(messages=[], max_tokens=8)
+    monkeypatch.setattr(settings, "model_gateway_budget_window_seconds", 0)
+    with pytest.raises(ProviderError, match="Invalid model budget"):
+        await gateway.complete(messages=[], max_tokens=1)
+
+
+@pytest.mark.asyncio
+async def test_latest_message_overflow_fails_closed(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    gateway = ModelGateway()
+    runner = AsyncMock()
+    monkeypatch.setattr(gateway._providers["local"], "complete", runner)
+    with pytest.raises(ProviderError, match="Latest context message"):
+        await gateway.complete(messages=[{"role": "user", "content": "x" * 17000}])
+    runner.assert_not_called()

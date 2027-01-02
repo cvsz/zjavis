@@ -11,6 +11,12 @@ async function json(path, { method = 'GET', body } = {}) {
   return res.json();
 }
 
+async function getSettings() {
+  const res = await fetch('/settings');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
@@ -64,7 +70,7 @@ async function loadTasks() {
     let html = '<table><thead><tr><th>ID</th><th>Type</th><th>State</th><th>Retry</th><th>Actions</th></tr></thead><tbody>';
     for (const t of tasks) {
       const short = t.id.length > 8 ? t.id.slice(0, 8) + '…' : t.id;
-      html += `<tr><td class="mono">${escapeHtml(short)}</td><td>${escapeHtml(t.task_type)}</td>${badge(t.state)}<td class="mono">${t.retry_count}</td><td class="actions"><button class="btn secondary" data-action="task-details" data-id="${escapeHtml(t.id)}">Details</button></td></tr>`;
+      html += `<tr><td class="mono">${escapeHtml(short)}</td><td>${escapeHtml(t.task_type)}</td><td>${badge(t.state)}</td><td class="mono">${t.retry_count}</td><td class="actions"><button class="btn secondary" data-action="task-details" data-id="${escapeHtml(t.id)}">Details</button></td></tr>`;
     }
     html += '</tbody></table>';
     panel.innerHTML = html;
@@ -93,7 +99,7 @@ async function loadApprovals() {
     let html = '<table><thead><tr><th>Task</th><th>State</th><th>Expires</th><th>Actions</th></tr></thead><tbody>';
     for (const a of approvals) {
       const short = (a.task_id || '').length > 8 ? (a.task_id || '').slice(0, 8) + '…' : (a.task_id || '—');
-      html += `<tr><td class="mono">${escapeHtml(short)}</td>${badge(a.state)}<td class="mono">${escapeHtml(a.expires_at || '—')}</td><td class="actions">`;
+      html += `<tr><td class="mono">${escapeHtml(short)}</td><td>${badge(a.state)}</td><td class="mono">${escapeHtml(a.expires_at || '—')}</td><td class="actions">`;
       if (a.state === 'pending') {
         html += `<button class="btn" data-action="approval-grant" data-id="${escapeHtml(a.id)}">Approve</button> <button class="btn danger" data-action="approval-deny" data-id="${escapeHtml(a.id)}">Deny</button>`;
       }
@@ -153,7 +159,7 @@ async function loadVoiceStatus() {
   const dot = document.getElementById('voiceDot');
   const label = document.getElementById('voiceLabel');
   try {
-    const s = await json('/settings');
+    const s = await getSettings();
     const enabled = s.voice_enabled ?? false;
     dot.className = 'dot ' + (enabled ? 'up' : 'down');
     label.textContent = enabled ? 'Enabled' : 'Disabled';
@@ -167,7 +173,7 @@ async function loadVisionStatus() {
   const dot = document.getElementById('visionDot');
   const label = document.getElementById('visionLabel');
   try {
-    const s = await json('/settings');
+    const s = await getSettings();
     const enabled = s.vision_enabled ?? false;
     dot.className = 'dot ' + (enabled ? 'up' : 'down');
     label.textContent = enabled ? 'Enabled' : 'Disabled';
@@ -180,6 +186,11 @@ async function loadVisionStatus() {
 async function loadSmartEnvStatus() {
   const panel = document.getElementById('smartEnvPanel');
   try {
+    const settings = await getSettings();
+    if (!settings.smart_environment_enabled) {
+      panel.innerHTML = '<div class="empty">Smart environment disabled.</div>';
+      return;
+    }
     const devices = await json('/smart-environment/devices');
     if (!devices || !devices.devices || devices.devices.length === 0) {
       panel.innerHTML = '<div class="empty">No smart environment devices.</div>';
@@ -329,7 +340,7 @@ async function visionAnalyze() {
 async function loadSettings() {
   const panel = document.getElementById('settingsPanel');
   try {
-    const s = await json('/settings');
+    const s = await getSettings();
     const rows = Object.entries(s).map(([k, v]) => `<tr><td class="mono">${escapeHtml(k)}</td><td class="mono">${escapeHtml(String(v))}</td></tr>`).join('');
     panel.innerHTML = '<table><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody>' + rows + '</tbody></table>';
   } catch (e) { panel.innerHTML = '<div class="error">Failed: ' + escapeHtml(e.message) + '</div>'; }
@@ -366,9 +377,36 @@ async function init() {
   setInterval(() => { loadHealth(); loadTasks(); loadApprovals(); loadMemory(); loadConversations(); loadAudit(); }, 30000);
 }
 
-document.getElementById('signoutBtn').addEventListener('click', () => {
-  localStorage.removeItem('jarvis_token');
-  window.location.replace('/login');
+document.getElementById('signoutBtn').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  if (button.disabled) return;
+  button.disabled = true;
+  const currentToken = token;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(API + '/auth/logout', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + currentToken },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
+    });
+    // 204 confirms revocation; 401 confirms this token is no longer valid.
+    if (res.status !== 204 && res.status !== 401) throw new Error('Logout not confirmed');
+    token = null;
+    if (localStorage.getItem('jarvis_token') === currentToken) {
+      localStorage.removeItem('jarvis_token');
+      localStorage.removeItem('jarvis_user');
+    }
+    window.location.replace('/login');
+  } catch {
+    // Retain the token only to make revocation retryable, and never imply success.
+    showToast('Sign out not confirmed. Retry; your session may still be active.');
+    button.disabled = false;
+  } finally {
+    clearTimeout(timeout);
+  }
 });
 
 const actions = {

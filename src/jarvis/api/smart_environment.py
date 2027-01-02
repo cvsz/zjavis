@@ -22,6 +22,15 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/smart-environment", tags=["smart-environment"])
 
 
+def _require_enabled() -> None:
+    """Return an explicit unavailable response for a disabled feature."""
+    if not smart_environment.enabled:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Smart environment is disabled",
+        )
+
+
 class DeviceStateRequest(BaseModel):
     state: dict[str, str]
 
@@ -42,6 +51,7 @@ async def list_devices(
 ) -> DeviceListResponse:
     """List all available smart environment devices."""
     await get_current_user(session, authorization)
+    _require_enabled()
     devices = await smart_environment.list_devices()
     return DeviceListResponse(devices=devices)
 
@@ -54,6 +64,7 @@ async def get_device_state(
 ) -> DeviceStateResponse:
     """Get the current state of a device."""
     await get_current_user(session, authorization)
+    _require_enabled()
     result = await smart_environment.get_device_state(device_id)
     if "error" in result:
         raise HTTPException(
@@ -81,6 +92,7 @@ async def set_device_state(
 ) -> DeviceStateResponse:
     """Set the state of a device."""
     user = await get_current_user(session, authorization)
+    _require_enabled()
     # Ensure a tenant record exists for the user (tenant isolation side effect).
     await get_or_create_user_tenant(session, user)
     result = await smart_environment.set_device_state(device_id, request.state)

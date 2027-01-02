@@ -11,7 +11,7 @@ import time
 from collections.abc import AsyncIterator
 from typing import Any
 
-from jarvis.ai.context import assemble_context, estimate_budget_usage
+from jarvis.ai.context import assemble_context, estimate_budget_usage, estimate_tokens
 from jarvis.ai.provider import (
     LocalProviderAdapter,
     ModelCapability,
@@ -116,6 +116,8 @@ class ModelGateway:
                 extra={"model": ollama_model},
             )
 
+        self._configure_default_route()
+
         if settings.cloud_fallback_enabled:
             self.logger.warning(
                 "Cloud model fallback is ENABLED. Private data may egress to external providers.",
@@ -124,6 +126,31 @@ class ModelGateway:
             self.logger.info(
                 "Cloud model fallback disabled (default per blueprint §4.2)"
             )
+
+    def _configure_default_route(self) -> None:
+        """Resolve configured provider/model exactly; never fall back on bad configuration."""
+        provider = settings.default_provider
+        model = settings.default_model
+        if provider == "local" and model == "local-model":
+            return
+        if provider == "ollama":
+            route = self._routes.get("ollama")
+            if route is not None and model == route.model:
+                self._routes["default"] = route
+                return
+        elif (
+            provider == "openai"
+            and settings.cloud_fallback_enabled
+            and provider in self._providers
+            and model in {"gpt-3.5-turbo", "gpt-4"}
+        ):
+            self._routes["default"] = ModelRoute(
+                provider=provider, model=model, capability=self._models[model]
+            )
+            return
+        # Keep the service inspectable, but fail before provider I/O.
+        self._routes.pop("default", None)
+        self.logger.warning("Invalid default model gateway configuration")
 
     def register_provider(self, name: str, adapter: ProviderAdapter) -> None:
         """Register a model provider adapter.
@@ -177,7 +204,16 @@ class ModelGateway:
         Raises:
             ProviderError: If no route exists for the task type.
         """
-        route = self._routes.get(task_type) or self._routes.get("default")
+        if "default" not in self._routes:
+            raise ProviderError("Default model gateway configuration is invalid")
+        route = self._routes.get(task_type)
+        # Explicit provider names must not be treated as generic task classes.
+        if route is None and task_type in {"local", "ollama", "openai"}:
+            default = self._routes.get("default")
+            if default is not None and task_type == default.provider:
+                return default
+            raise ProviderError("Requested model provider is unavailable")
+        route = route or self._routes.get("default")
         if route is None:
             raise ProviderError(f"No model route for task type: {task_type}")
         return route
@@ -206,10 +242,16 @@ class ModelGateway:
         """
         if not settings.model_gateway_budget_enabled:
             return
+        if (
+            settings.model_gateway_budget_window_seconds < 1
+            or settings.model_gateway_budget_limit < 1
+        ):
+            raise ProviderError("Invalid model budget configuration")
+        if settings.app_env == "production" and settings.workers != 1:
+            raise ProviderError("Model budget requires a single production worker")
 
-        key = f"{provider}:{model}"
         self._roll_window()
-        current_usage = self._usage.get(key, 0) + self._reserved.get(key, 0)
+        current_usage = sum(self._usage.values()) + sum(self._reserved.values())
         budget = settings.model_gateway_budget_limit
 
         metrics = estimate_budget_usage(current_usage + estimated_tokens, budget)
@@ -218,6 +260,43 @@ class ModelGateway:
                 f"Budget exceeded for {provider}:{model}. "
                 f"Used: {metrics['used']}, Limit: {metrics['limit']}"
             )
+
+    def _assemble(
+        self,
+        route: ModelRoute,
+        messages: list[dict[str, Any]],
+        kwargs: dict[str, Any],
+        *,
+        bounded: bool = False,
+    ) -> tuple[list[dict[str, Any]], int]:
+        # Bound work done before context selection. Chat accepts text messages only.
+        if len(messages) > 1000:
+            raise ProviderError("Too many context messages")
+        total_chars = 0
+        for message in messages:
+            content = message.get("content")
+            if not isinstance(content, str) or len(content) > 65536:
+                raise ProviderError("Invalid context message content")
+            total_chars += len(content)
+            if total_chars > 262144:
+                raise ProviderError("Context size limit exceeded")
+        context_limit = route.capability.max_context_tokens
+        if bounded:
+            context_limit = min(context_limit, 2048)
+        default_prediction = 256 if bounded else settings.max_tokens
+        prediction = kwargs.setdefault(
+            "max_tokens", min(default_prediction, max(1, context_limit // 2))
+        )
+        if type(prediction) is not int or not 1 <= prediction < context_limit:
+            raise ProviderError("Invalid prediction budget")
+        if bounded and prediction > 256:
+            raise ProviderError("Invalid local prediction budget")
+        input_budget = context_limit - prediction
+        assembled = assemble_context(messages, max_tokens=input_budget)
+        if messages and not assembled:
+            raise ProviderError("Latest context message exceeds available context")
+        estimated = sum(estimate_tokens(m["content"]) for m in assembled)
+        return assembled, estimated
 
     def _reserve(
         self, route: ModelRoute, estimated: int, kwargs: dict[str, Any]
@@ -294,16 +373,8 @@ class ModelGateway:
         )
         if bounded:
             kwargs["bounded_local"] = True
-            kwargs.setdefault("max_tokens", 256)
-        # Assemble context with token budget
-        max_tokens = route.capability.max_context_tokens
-        if bounded:
-            max_tokens = min(max_tokens, 2048)
-        assembled_messages = assemble_context(messages, max_tokens=max_tokens)
-
-        # Estimate token count for budget check
-        estimated_tokens = sum(
-            len(str(m.get("content", ""))) // 4 for m in assembled_messages
+        assembled_messages, estimated_tokens = self._assemble(
+            route, messages, kwargs, bounded=bounded
         )
 
         # Check budget before execution
@@ -406,15 +477,7 @@ class ModelGateway:
             },
         )
 
-        # Assemble context
-        assembled_messages = assemble_context(
-            messages, max_tokens=route.capability.max_context_tokens
-        )
-
-        # Estimate token count for budget check
-        estimated_tokens = sum(
-            len(str(m.get("content", ""))) // 4 for m in assembled_messages
-        )
+        assembled_messages, estimated_tokens = self._assemble(route, messages, kwargs)
 
         # Check budget before execution
         reservation = self._reserve(route, estimated_tokens, kwargs)
