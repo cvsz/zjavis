@@ -41,3 +41,15 @@ def test_production_addons_are_explicit_and_local():
     assert prod["ollama"]["network_mode"] == "service:jarvis"
     assert "ports" not in prod["ollama"]
     assert prod["jarvis"]["environment"]["JARVIS_CLOUD_FALLBACK_ENABLED"] == "false"
+
+
+def test_production_opt_in_model_and_trace_settings_are_forwarded():
+    env = services("docker-compose.prod.yml")["jarvis"]["environment"]
+    assert env["JARVIS_DEFAULT_PROVIDER"] == "${JARVIS_DEFAULT_PROVIDER:-local}"
+    assert env["JARVIS_DEFAULT_MODEL"] == "${JARVIS_DEFAULT_MODEL:-local-model}"
+    assert env["JARVIS_TRACING_ENABLED"] == "${JARVIS_TRACING_ENABLED:-false}"
+    assert env["JARVIS_OTLP_ENDPOINT"] == "${JARVIS_OTLP_ENDPOINT:-}"
+    assert (
+        env["JARVIS_MODEL_GATEWAY_ENABLED"] == "${JARVIS_MODEL_GATEWAY_ENABLED:-false}"
+    )
+    assert env["JARVIS_CLOUD_FALLBACK_ENABLED"] == "false"

@@ -41,8 +41,18 @@ old volume intact.
 The Ollama companion is optional (`--profile ollama`), shares the API network
 namespace and listens on literal loopback only; it does not publish a host
 port. The model gateway is disabled by default, cloud fallback is disabled and
-no model is downloaded automatically. Local-only provider integration requires
-separate runtime qualification.
+no model is downloaded automatically. To select an approved cached local model,
+set JARVIS_MODEL_GATEWAY_ENABLED=true,
+JARVIS_DEFAULT_PROVIDER=ollama, and JARVIS_DEFAULT_MODEL and
+JARVIS_OLLAMA_DEFAULT_MODEL to the same exact model ID. Keep bounded mode enabled and
+cloud fallback disabled as provided by this Compose file. The optional
+companion image is not the CPU-only runtime verified in the isolated
+qualification; qualify the actual deployed Ollama version and model before use.
+
+Tracing remains opt-in. Set JARVIS_TRACING_ENABLED=true and
+JARVIS_OTLP_ENDPOINT to an approved literal loopback HTTP endpoint in the
+API network namespace or an explicitly approved HTTPS endpoint. A plain HTTP
+collector service DNS name is rejected. See [tracing](opentelemetry-tracing.md).
 
 No claim of production qualification is made by static Compose validation.
 Image pinning, representative deployment, migration rollback, backup/PITR,
